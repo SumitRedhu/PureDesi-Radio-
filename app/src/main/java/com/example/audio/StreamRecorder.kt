@@ -71,7 +71,7 @@ object StreamRecorder {
 
         val safeName = station.name.replace(Regex("[^a-zA-Z0-9]"), "_").take(24)
         val fileExtension = if (station.streamUrl.contains(".mp3", ignoreCase = true)) "mp3" else "aac"
-        val targetFile = File(recordingsDir, "Tarang_${safeName}_${System.currentTimeMillis()}.$fileExtension")
+        val targetFile = File(recordingsDir, "PureDesi_${safeName}_${System.currentTimeMillis()}.$fileExtension")
         currentFile = targetFile
 
         RadioPlayerManager.updateRecordingState(isRecording = true, durationSeconds = 0)

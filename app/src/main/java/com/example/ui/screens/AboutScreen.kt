@@ -82,7 +82,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = "Tarang Radio",
+                    text = "Pure Desi Radio",
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.ExtraBold

@@ -1,6 +1,6 @@
 {
-  "name": "Tarang",
-  "description": "Lightweight, zero-telemetry live Indian radio player with AIR, regional stations, background playback, and sleep timer.",
+  "name": "Pure Desi Radio",
+  "description": "Lightweight, zero-telemetry live Indian radio player with AIR, regional stations, background playback, equalizer, and sleep timer.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

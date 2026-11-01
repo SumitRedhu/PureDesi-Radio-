@@ -77,7 +77,7 @@ jobs:
           fi
           echo "Found APK at: $APK_FILE"
           if [ -n "$APK_FILE" ] && [ -f "$APK_FILE" ]; then
-            cp "$APK_FILE" release-output/Tarang-Radio-Live.apk
+            cp "$APK_FILE" release-output/Pure-Desi-Radio.apk
           else
             echo "ERROR: Could not locate built APK!"
             exit 1
@@ -86,16 +86,16 @@ jobs:
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tarang-Radio-APK
-          path: release-output/Tarang-Radio-Live.apk
+          name: Pure-Desi-Radio-APK
+          path: release-output/Pure-Desi-Radio.apk
           retention-days: 30
 
       - name: Create GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: release-output/Tarang-Radio-Live.apk
-          name: Tarang Radio ${{ github.ref_name }}
+          files: release-output/Pure-Desi-Radio.apk
+          name: Pure Desi Radio ${{ github.ref_name }}
           draft: false
           prerelease: false
           generate_release_notes: true

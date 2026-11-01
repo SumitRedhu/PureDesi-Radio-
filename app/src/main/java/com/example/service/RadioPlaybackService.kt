@@ -162,7 +162,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Tarang Radio Playback",
+                "Pure Desi Radio Playback",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Shows live radio streaming playback controls"
@@ -403,7 +403,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_radio)
-            .setContentTitle("Tarang Radio")
+            .setContentTitle("Pure Desi Radio")
             .setContentText("Ready to stream live Indian radio")
             .setContentIntent(contentPendingIntent)
             .setOngoing(false)

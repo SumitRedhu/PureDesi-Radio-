@@ -108,8 +108,8 @@ fun StationBrowserScreen(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Tarang",
-                        style = MaterialTheme.typography.headlineSmall,
+                        text = "Pure Desi Radio",
+                        style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary,
                         fontWeight = FontWeight.ExtraBold
                     )
