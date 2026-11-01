@@ -88,7 +88,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "Version 1.0 • Lightweight & Telemetry-Free",
+                    text = "Version 1.1.0 • Lightweight & Telemetry-Free",
                     style = MaterialTheme.typography.bodySmall,
                     color = CyberCyan
                 )
