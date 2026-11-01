@@ -34,6 +34,29 @@ jobs:
             chmod +x gradlew
           fi
 
+      - name: Prepare Keystore and Build Environment
+        run: |
+          # 1. Restore debug.keystore from debug.keystore.base64 or generate fallback
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              echo "Restoring debug.keystore from debug.keystore.base64..."
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              echo "Generating fallback debug.keystore..."
+              keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+          # 2. Ensure .env file exists for Secrets Gradle Plugin
+          if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+            cp .env.example .env
+          fi
+
+          # 3. Supply minimal google-services.json if missing to satisfy Google Services plugin
+          if [ ! -f "app/google-services.json" ]; then
+            echo '{"project_info":{"project_number":"0","project_id":"puredesi-radio","storage_bucket":""},"client":[{"client_info":{"mobilesdk_app_id":"1:0:android:0","android_client_info":{"package_name":"com.aistudio.tarangradio.qkzmlp"}},"oauth_client":[],"api_key":[{"current_key":""}],"services":{}}],"configuration_version":"1"}' > app/google-services.json
+          fi
+
       - name: Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
@@ -45,12 +68,20 @@ jobs:
       - name: Locate and Rename APK
         run: |
           mkdir -p release-output
-          APK_FILE=$(find app/build/outputs/apk/debug/ -name "*.apk" | head -n 1)
+          APK_FILE=$(find app/build/outputs/apk/debug/ -name "*.apk" 2>/dev/null | head -n 1)
           if [ -z "$APK_FILE" ]; then
-            APK_FILE=$(find .build-outputs/ -name "*.apk" | head -n 1)
+            APK_FILE=$(find .build-outputs/ -name "*.apk" 2>/dev/null | head -n 1)
+          fi
+          if [ -z "$APK_FILE" ]; then
+            APK_FILE=$(find . -name "*debug*.apk" 2>/dev/null | head -n 1)
           fi
           echo "Found APK at: $APK_FILE"
-          cp "$APK_FILE" release-output/Tarang-Radio-Live.apk
+          if [ -n "$APK_FILE" ] && [ -f "$APK_FILE" ]; then
+            cp "$APK_FILE" release-output/Tarang-Radio-Live.apk
+          else
+            echo "ERROR: Could not locate built APK!"
+            exit 1
+          fi
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4
