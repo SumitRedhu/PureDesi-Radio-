@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -59,6 +60,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
 
     private var exoPlayer: ExoPlayer? = null
     private var currentStation: Station? = null
+    private var currentTrackTitle: String? = null
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
     private var sleepTimerJob: Job? = null
@@ -114,6 +116,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 .build()
                 .apply {
                     addListener(this@RadioPlaybackService)
+                    com.example.audio.EqualizerManager.attachAudioSession(audioSessionId)
                 }
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing ExoPlayer", e)
@@ -173,6 +176,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
 
     override fun play(station: Station) {
         currentStation = station
+        currentTrackTitle = null
         RadioPlayerManager.updateCurrentStation(station)
         RadioPlayerManager.updateStatus(PlaybackStatus.BUFFERING)
 
@@ -300,6 +304,25 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         station?.let { updateNotification(it, PlaybackStatus.ERROR) }
     }
 
+    override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+        val title = mediaMetadata.title?.toString()
+            ?: mediaMetadata.displayTitle?.toString()
+        val artist = mediaMetadata.artist?.toString()
+        val fullTrack = when {
+            !title.isNullOrBlank() && !artist.isNullOrBlank() -> "$artist - $title"
+            !title.isNullOrBlank() -> title
+            !artist.isNullOrBlank() -> artist
+            else -> null
+        }
+        if (!fullTrack.isNullOrBlank()) {
+            currentTrackTitle = fullTrack
+            RadioPlayerManager.updateTrackMetadata(fullTrack)
+            currentStation?.let {
+                updateNotification(it, RadioPlayerManager.playbackState.value.status)
+            }
+        }
+    }
+
     // Sleep Timer
     override fun setSleepTimer(minutes: Int) {
         sleepTimerJob?.cancel()
@@ -364,6 +387,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         } catch (e: Exception) {
             Log.e(TAG, "Error notifying notification update", e)
         }
+        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
     }
 
     private fun buildInitialNotification(): Notification {
@@ -429,10 +453,16 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
             PlaybackStatus.IDLE -> "Idle"
         }
 
+        val contentText = if (!currentTrackTitle.isNullOrBlank()) {
+            "♪ $currentTrackTitle"
+        } else {
+            "${station.language} • ${station.frequency} [$statusText]"
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_radio)
             .setContentTitle(station.name)
-            .setContentText("${station.language} • ${station.frequency} [$statusText]")
+            .setContentText(contentText)
             .setSubText(station.category)
             .setContentIntent(contentPendingIntent)
             .setOngoing(isPlaying || status == PlaybackStatus.BUFFERING)
@@ -452,11 +482,13 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     override fun onDestroy() {
         RadioPlayerManager.serviceListener = null
         sleepTimerJob?.cancel()
+        com.example.audio.EqualizerManager.release()
         try {
             exoPlayer?.removeListener(this)
             exoPlayer?.release()
         } catch (_: Exception) {}
         exoPlayer = null
+        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
         super.onDestroy()
     }
 }

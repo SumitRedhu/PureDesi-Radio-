@@ -4,10 +4,13 @@ import com.example.data.local.CustomStationEntity
 import com.example.data.local.FavoriteEntity
 import com.example.data.local.RadioDao
 import com.example.data.local.RecentEntity
+import com.example.data.local.RecordingEntity
 import com.example.data.model.DefaultStations
+import com.example.data.model.Recording
 import com.example.data.model.Station
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 class RadioRepository(private val dao: RadioDao) {
@@ -91,5 +94,37 @@ class RadioRepository(private val dao: RadioDao) {
     suspend fun deleteCustomStation(stationId: String) {
         dao.deleteCustomStation(stationId)
         dao.deleteFavorite(stationId)
+    }
+
+    val allRecordings: Flow<List<Recording>> = dao.getAllRecordings().map { list ->
+        list.map { entity ->
+            Recording(
+                id = entity.id,
+                stationId = entity.stationId,
+                stationName = entity.stationName,
+                filePath = entity.filePath,
+                durationSeconds = entity.durationSeconds,
+                fileSizeBytes = entity.fileSizeBytes,
+                recordedAt = entity.recordedAt
+            )
+        }
+    }
+
+    suspend fun saveRecording(recording: Recording) {
+        dao.insertRecording(
+            RecordingEntity(
+                id = recording.id,
+                stationId = recording.stationId,
+                stationName = recording.stationName,
+                filePath = recording.filePath,
+                durationSeconds = recording.durationSeconds,
+                fileSizeBytes = recording.fileSizeBytes,
+                recordedAt = recording.recordedAt
+            )
+        )
+    }
+
+    suspend fun deleteRecording(id: String) {
+        dao.deleteRecording(id)
     }
 }

@@ -63,12 +63,28 @@ object RadioPlayerManager {
         }
     }
 
+    fun updateTrackMetadata(trackTitle: String?) {
+        _playbackState.update {
+            it.copy(trackTitle = trackTitle)
+        }
+    }
+
+    fun updateRecordingState(isRecording: Boolean, durationSeconds: Int) {
+        _playbackState.update {
+            it.copy(
+                isRecording = isRecording,
+                recordingDurationSeconds = durationSeconds
+            )
+        }
+    }
+
     fun playStation(station: Station) {
         _playbackState.update {
             it.copy(
                 currentStation = station,
                 status = PlaybackStatus.BUFFERING,
-                errorMessage = null
+                errorMessage = null,
+                trackTitle = null
             )
         }
         val listener = serviceListener

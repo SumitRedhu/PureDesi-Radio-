@@ -2,11 +2,15 @@ package com.example.viewmodel
 
 import android.content.Context
 import android.content.Intent
+import android.media.MediaPlayer
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.audio.StreamRecorder
 import com.example.data.model.PlaybackState
+import com.example.data.model.Recording
 import com.example.data.model.Station
 import com.example.data.repository.RadioRepository
 import com.example.service.RadioPlaybackService
@@ -43,6 +47,17 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    val allRecordings: StateFlow<List<Recording>> = repository.allRecordings
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private var recordingMediaPlayer: MediaPlayer? = null
+    private val _playingRecordingId = MutableStateFlow<String?>(null)
+    val playingRecordingId: StateFlow<String?> = _playingRecordingId.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -169,6 +184,90 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
     fun cancelSleepTimer() {
         RadioPlayerManager.cancelSleepTimer()
+    }
+
+    // Live Broadcast Recorder
+    fun startRecording(station: Station, onSuccess: () -> Unit = {}, onError: (String) -> Unit = {}) {
+        StreamRecorder.startRecording(station, viewModelScope, onSuccess, onError)
+    }
+
+    fun stopRecording(onResult: (Recording?) -> Unit = {}) {
+        viewModelScope.launch {
+            val result = StreamRecorder.stopRecording()
+            onResult(result)
+        }
+    }
+
+    fun deleteRecording(recording: Recording) {
+        viewModelScope.launch {
+            if (_playingRecordingId.value == recording.id) {
+                stopRecordingPlayback()
+            }
+            try {
+                java.io.File(recording.filePath).delete()
+            } catch (_: Exception) {}
+            repository.deleteRecording(recording.id)
+        }
+    }
+
+    fun shareRecording(context: Context, recording: Recording) {
+        try {
+            val file = java.io.File(recording.filePath)
+            if (!file.exists()) return
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Tarang Radio Broadcast: ${recording.stationName}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(shareIntent, "Share Radio Recording")
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+        } catch (e: Exception) {
+            android.util.Log.e("RadioViewModel", "Error sharing recording", e)
+        }
+    }
+
+    // Recorded Audio Playback
+    fun togglePlayRecording(recording: Recording) {
+        if (_playingRecordingId.value == recording.id) {
+            stopRecordingPlayback()
+        } else {
+            stopRecordingPlayback()
+            // If live stream is currently active, pause it to prevent audio clash
+            if (playbackState.value.status == com.example.data.model.PlaybackStatus.PLAYING) {
+                RadioPlayerManager.togglePlayPause()
+            }
+            try {
+                recordingMediaPlayer = MediaPlayer().apply {
+                    setDataSource(recording.filePath)
+                    prepare()
+                    setOnCompletionListener {
+                        stopRecordingPlayback()
+                    }
+                    start()
+                }
+                _playingRecordingId.value = recording.id
+            } catch (e: Exception) {
+                android.util.Log.e("RadioViewModel", "Error playing recording", e)
+                stopRecordingPlayback()
+            }
+        }
+    }
+
+    fun stopRecordingPlayback() {
+        try {
+            recordingMediaPlayer?.stop()
+            recordingMediaPlayer?.release()
+        } catch (_: Exception) {}
+        recordingMediaPlayer = null
+        _playingRecordingId.value = null
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopRecordingPlayback()
     }
 
     class Factory(private val repository: RadioRepository) : ViewModelProvider.Factory {

@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,8 @@ import com.example.data.model.PlaybackStatus
 import com.example.data.local.TarangDatabase
 import com.example.data.repository.RadioRepository
 import com.example.ui.components.AddStationDialog
+import com.example.ui.components.AlarmDialog
+import com.example.ui.components.EqualizerDialog
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.components.NowPlayingSheet
 import com.example.ui.components.SleepTimerDialog
@@ -64,6 +67,7 @@ import com.example.ui.theme.TarangTheme
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.viewmodel.RadioViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -76,6 +80,11 @@ class MainActivity : ComponentActivity() {
         val database = TarangDatabase.getDatabase(applicationContext)
         val repository = RadioRepository(database.radioDao())
         viewModel = ViewModelProvider(this, RadioViewModel.Factory(repository))[RadioViewModel::class.java]
+
+        com.example.audio.EqualizerManager.init(applicationContext)
+        com.example.alarm.AlarmManagerHelper.init(applicationContext)
+        com.example.audio.StreamRecorder.init(applicationContext, repository)
+        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
 
         setContent {
             TarangTheme {
@@ -103,9 +112,13 @@ fun TarangApp(viewModel: RadioViewModel) {
     var isNowPlayingExpanded by remember { mutableStateOf(false) }
     var isSleepTimerDialogOpen by remember { mutableStateOf(false) }
     var isAddStationDialogOpen by remember { mutableStateOf(false) }
+    var isEqualizerDialogOpen by remember { mutableStateOf(false) }
+    var isAlarmDialogOpen by remember { mutableStateOf(false) }
 
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val allStations by viewModel.allStations.collectAsStateWithLifecycle()
     val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(playbackState.status, playbackState.errorMessage) {
         if (playbackState.status == PlaybackStatus.ERROR && !playbackState.errorMessage.isNullOrBlank()) {
@@ -229,7 +242,50 @@ fun TarangApp(viewModel: RadioViewModel) {
             onPreviousStation = { viewModel.playPrevious() },
             onToggleFavorite = { station -> viewModel.toggleFavorite(station) },
             onOpenSleepTimer = { isSleepTimerDialogOpen = true },
+            onOpenEqualizer = { isEqualizerDialogOpen = true },
+            onOpenAlarm = { isAlarmDialogOpen = true },
+            onToggleRecord = {
+                val current = playbackState.currentStation ?: return@NowPlayingSheet
+                if (playbackState.isRecording) {
+                    viewModel.stopRecording { recording ->
+                        if (recording != null) {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Broadcast recording saved to Library!")
+                            }
+                        }
+                    }
+                } else {
+                    viewModel.startRecording(
+                        station = current,
+                        onSuccess = {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Recording started...")
+                            }
+                        },
+                        onError = { err ->
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(err)
+                            }
+                        }
+                    )
+                }
+            },
             onDismiss = { isNowPlayingExpanded = false }
+        )
+    }
+
+    // Equalizer Dialog
+    if (isEqualizerDialogOpen) {
+        EqualizerDialog(
+            onDismiss = { isEqualizerDialogOpen = false }
+        )
+    }
+
+    // Radio Alarm Dialog
+    if (isAlarmDialogOpen) {
+        AlarmDialog(
+            stations = allStations,
+            onDismiss = { isAlarmDialogOpen = false }
         )
     }
 

@@ -44,6 +44,7 @@ import com.example.data.model.PlaybackState
 import com.example.data.model.PlaybackStatus
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.ErrorRed
 import com.example.ui.theme.SlateBlack
 import com.example.ui.theme.SlateCardBorder
 import com.example.ui.theme.SlateElevated
@@ -128,14 +129,40 @@ fun MiniPlayerBar(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val subText = if (!playbackState.trackTitle.isNullOrBlank()) {
+                            "♪ ${playbackState.trackTitle}"
+                        } else {
+                            "${station.language} • ${station.frequency}"
+                        }
+
                         Text(
-                            text = "${station.language} • ${station.frequency}",
+                            text = subText,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            color = if (!playbackState.trackTitle.isNullOrBlank()) CyberCyan else TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+
+                        if (playbackState.isRecording) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            val m = playbackState.recordingDurationSeconds / 60
+                            val s = playbackState.recordingDurationSeconds % 60
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(ErrorRed.copy(alpha = 0.2f))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = String.format("● REC %02d:%02d", m, s),
+                                    color = ErrorRed,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
 
                         if (playbackState.isSleepTimerActive && playbackState.sleepTimerSecondsRemaining != null) {
                             val mins = playbackState.sleepTimerSecondsRemaining / 60

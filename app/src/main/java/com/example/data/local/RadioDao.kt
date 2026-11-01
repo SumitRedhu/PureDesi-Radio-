@@ -37,4 +37,13 @@ interface RadioDao {
 
     @Query("DELETE FROM custom_stations WHERE id = :stationId")
     suspend fun deleteCustomStation(stationId: String)
+
+    @Query("SELECT * FROM recordings ORDER BY recordedAt DESC")
+    fun getAllRecordings(): Flow<List<RecordingEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecording(recording: RecordingEntity)
+
+    @Query("DELETE FROM recordings WHERE id = :id")
+    suspend fun deleteRecording(id: String)
 }

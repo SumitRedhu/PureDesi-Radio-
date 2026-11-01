@@ -28,10 +28,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
@@ -40,6 +42,8 @@ import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -92,6 +96,9 @@ fun NowPlayingSheet(
     onPreviousStation: () -> Unit,
     onToggleFavorite: (Station) -> Unit,
     onOpenSleepTimer: () -> Unit,
+    onOpenEqualizer: () -> Unit,
+    onOpenAlarm: () -> Unit,
+    onToggleRecord: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val station = playbackState.currentStation ?: return
@@ -259,6 +266,39 @@ fun NowPlayingSheet(
                 overflow = TextOverflow.Ellipsis
             )
 
+            if (!playbackState.trackTitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = SlateElevated),
+                    border = CardDefaults.outlinedCardBorder().copy(
+                        brush = androidx.compose.ui.graphics.SolidColor(CyberCyan.copy(alpha = 0.5f))
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GraphicEq,
+                            contentDescription = null,
+                            tint = CyberCyan,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Now Playing: ${playbackState.trackTitle}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
             // Status Indicator (Live / Buffering)
@@ -341,45 +381,161 @@ fun NowPlayingSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Sleep Timer Pill Trigger
-            Box(
+            // Audio Tools Row (Equalizer, Sleep Timer, Alarm, Record)
+            Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (playbackState.isSleepTimerActive) EmeraldAccent.copy(alpha = 0.15f) else SlateElevated)
-                    .border(
-                        1.dp,
-                        if (playbackState.isSleepTimerActive) EmeraldAccent else SlateCardBorder,
-                        RoundedCornerShape(20.dp)
-                    )
-                    .clickable { onOpenSleepTimer() }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("sleep_timer_button")
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Bedtime,
-                        contentDescription = "Sleep Timer",
-                        tint = if (playbackState.isSleepTimerActive) EmeraldAccent else CyberCyan,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    if (playbackState.isSleepTimerActive && playbackState.sleepTimerSecondsRemaining != null) {
-                        val m = playbackState.sleepTimerSecondsRemaining / 60
-                        val s = playbackState.sleepTimerSecondsRemaining % 60
-                        Text(
-                            text = "Sleep Timer: ${String.format("%02d:%02d", m, s)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EmeraldAccent,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                // Equalizer Button
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SlateElevated)
+                        .border(1.dp, SlateCardBorder, RoundedCornerShape(14.dp))
+                        .clickable { onOpenEqualizer() }
+                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .testTag("open_equalizer_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Equalizer",
+                            tint = EmeraldAccent,
+                            modifier = Modifier.size(15.dp)
                         )
-                    } else {
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Sleep Timer",
+                            text = "EQ",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextPrimary,
                             fontWeight = FontWeight.Medium
                         )
+                    }
+                }
+
+                // Sleep Timer Button
+                Box(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (playbackState.isSleepTimerActive) EmeraldAccent.copy(alpha = 0.15f) else SlateElevated)
+                        .border(
+                            1.dp,
+                            if (playbackState.isSleepTimerActive) EmeraldAccent else SlateCardBorder,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onOpenSleepTimer() }
+                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .testTag("sleep_timer_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Bedtime,
+                            contentDescription = "Sleep Timer",
+                            tint = if (playbackState.isSleepTimerActive) EmeraldAccent else CyberCyan,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        if (playbackState.isSleepTimerActive && playbackState.sleepTimerSecondsRemaining != null) {
+                            val m = playbackState.sleepTimerSecondsRemaining / 60
+                            val s = playbackState.sleepTimerSecondsRemaining % 60
+                            Text(
+                                text = String.format("%02d:%02d", m, s),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = EmeraldAccent,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp
+                            )
+                        } else {
+                            Text(
+                                text = "Timer",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                // Alarm Clock Button
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SlateElevated)
+                        .border(1.dp, SlateCardBorder, RoundedCornerShape(14.dp))
+                        .clickable { onOpenAlarm() }
+                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .testTag("open_alarm_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Alarm,
+                            contentDescription = "Alarm Clock",
+                            tint = CyberCyan,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Alarm",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                // Live Record Broadcast Button
+                Box(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (playbackState.isRecording) ErrorRed.copy(alpha = 0.2f) else SlateElevated)
+                        .border(
+                            1.dp,
+                            if (playbackState.isRecording) ErrorRed else SlateCardBorder,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onToggleRecord() }
+                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .testTag("record_broadcast_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (playbackState.isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
+                            contentDescription = if (playbackState.isRecording) "Stop Recording" else "Record Broadcast",
+                            tint = ErrorRed,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        if (playbackState.isRecording) {
+                            val m = playbackState.recordingDurationSeconds / 60
+                            val s = playbackState.recordingDurationSeconds % 60
+                            Text(
+                                text = String.format("%02d:%02d", m, s),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ErrorRed,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp
+                            )
+                        } else {
+                            Text(
+                                text = "Record",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }

@@ -27,3 +27,15 @@ data class CustomStationEntity(
     val description: String,
     val addedAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "recordings")
+data class RecordingEntity(
+    @PrimaryKey val id: String,
+    val stationId: String,
+    val stationName: String,
+    val filePath: String,
+    val durationSeconds: Long,
+    val fileSizeBytes: Long,
+    val recordedAt: Long = System.currentTimeMillis()
+)
+

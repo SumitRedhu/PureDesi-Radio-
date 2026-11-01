@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [FavoriteEntity::class, RecentEntity::class, CustomStationEntity::class],
-    version = 1,
+    entities = [FavoriteEntity::class, RecentEntity::class, CustomStationEntity::class, RecordingEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class TarangDatabase : RoomDatabase() {
@@ -23,7 +23,9 @@ abstract class TarangDatabase : RoomDatabase() {
                     context.applicationContext,
                     TarangDatabase::class.java,
                     "tarang_radio_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }
