@@ -1,0 +1,256 @@
+package com.example
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.model.PlaybackStatus
+import com.example.data.local.TarangDatabase
+import com.example.data.repository.RadioRepository
+import com.example.ui.components.AddStationDialog
+import com.example.ui.components.MiniPlayerBar
+import com.example.ui.components.NowPlayingSheet
+import com.example.ui.components.SleepTimerDialog
+import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.FavoritesScreen
+import com.example.ui.screens.StationBrowserScreen
+import com.example.ui.theme.CyberCyan
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.SlateBlack
+import com.example.ui.theme.SlateElevated
+import com.example.ui.theme.SlateSurface
+import com.example.ui.theme.TarangTheme
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.viewmodel.RadioViewModel
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var viewModel: RadioViewModel
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val database = TarangDatabase.getDatabase(applicationContext)
+        val repository = RadioRepository(database.radioDao())
+        viewModel = ViewModelProvider(this, RadioViewModel.Factory(repository))[RadioViewModel::class.java]
+
+        setContent {
+            TarangTheme {
+                TarangApp(viewModel = viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+fun TarangApp(viewModel: RadioViewModel) {
+    // Request notification permission on Android 13+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { /* granted or denied */ }
+    )
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    var currentTab by remember { mutableIntStateOf(0) } // 0 = Stations, 1 = Library, 2 = About
+    var isNowPlayingExpanded by remember { mutableStateOf(false) }
+    var isSleepTimerDialogOpen by remember { mutableStateOf(false) }
+    var isAddStationDialogOpen by remember { mutableStateOf(false) }
+
+    val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+
+    LaunchedEffect(playbackState.status, playbackState.errorMessage) {
+        if (playbackState.status == PlaybackStatus.ERROR && !playbackState.errorMessage.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(
+                message = playbackState.errorMessage ?: "Stream error",
+                withDismissAction = true
+            )
+        }
+    }
+
+    // Handle back button
+    BackHandler(enabled = isNowPlayingExpanded || currentTab != 0) {
+        if (isNowPlayingExpanded) {
+            isNowPlayingExpanded = false
+        } else if (currentTab != 0) {
+            currentTab = 0
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = SlateBlack,
+        contentWindowInsets = WindowInsets.statusBars,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .background(SlateSurface)
+            ) {
+                // Docked Mini Player
+                if (playbackState.currentStation != null) {
+                    MiniPlayerBar(
+                        playbackState = playbackState,
+                        onTogglePlayPause = { viewModel.togglePlayPause() },
+                        onNextStation = { viewModel.playNext() },
+                        onExpandClick = { isNowPlayingExpanded = true }
+                    )
+                }
+
+                // Main Bottom Navigation Bar
+                NavigationBar(
+                    containerColor = SlateSurface,
+                    contentColor = TextPrimary,
+                    tonalElevation = 0.dp
+                ) {
+                    NavigationBarItem(
+                        selected = currentTab == 0,
+                        onClick = { currentTab = 0 },
+                        icon = { Icon(Icons.Default.Radio, contentDescription = "Stations") },
+                        label = { Text("Stations") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = SlateBlack,
+                            selectedTextColor = EmeraldAccent,
+                            indicatorColor = EmeraldAccent,
+                            unselectedIconColor = TextMuted,
+                            unselectedTextColor = TextMuted
+                        ),
+                        modifier = Modifier.testTag("nav_stations_tab")
+                    )
+
+                    NavigationBarItem(
+                        selected = currentTab == 1,
+                        onClick = { currentTab = 1 },
+                        icon = { Icon(Icons.Default.Favorite, contentDescription = "Library") },
+                        label = { Text("Library") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = SlateBlack,
+                            selectedTextColor = EmeraldAccent,
+                            indicatorColor = EmeraldAccent,
+                            unselectedIconColor = TextMuted,
+                            unselectedTextColor = TextMuted
+                        ),
+                        modifier = Modifier.testTag("nav_library_tab")
+                    )
+
+                    NavigationBarItem(
+                        selected = currentTab == 2,
+                        onClick = { currentTab = 2 },
+                        icon = { Icon(Icons.Default.Info, contentDescription = "Privacy & About") },
+                        label = { Text("Privacy") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = SlateBlack,
+                            selectedTextColor = CyberCyan,
+                            indicatorColor = CyberCyan,
+                            unselectedIconColor = TextMuted,
+                            unselectedTextColor = TextMuted
+                        ),
+                        modifier = Modifier.testTag("nav_privacy_tab")
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (currentTab) {
+                0 -> StationBrowserScreen(
+                    viewModel = viewModel,
+                    onOpenAddStation = { isAddStationDialogOpen = true }
+                )
+                1 -> FavoritesScreen(
+                    viewModel = viewModel,
+                    onNavigateToBrowse = { currentTab = 0 }
+                )
+                2 -> AboutScreen()
+            }
+        }
+    }
+
+    // Now Playing Modal Bottom Sheet
+    if (isNowPlayingExpanded && playbackState.currentStation != null) {
+        NowPlayingSheet(
+            playbackState = playbackState,
+            onTogglePlayPause = { viewModel.togglePlayPause() },
+            onNextStation = { viewModel.playNext() },
+            onPreviousStation = { viewModel.playPrevious() },
+            onToggleFavorite = { station -> viewModel.toggleFavorite(station) },
+            onOpenSleepTimer = { isSleepTimerDialogOpen = true },
+            onDismiss = { isNowPlayingExpanded = false }
+        )
+    }
+
+    // Sleep Timer Dialog
+    if (isSleepTimerDialogOpen) {
+        SleepTimerDialog(
+            isTimerActive = playbackState.isSleepTimerActive,
+            remainingSeconds = playbackState.sleepTimerSecondsRemaining,
+            onSetTimer = { minutes -> viewModel.setSleepTimer(minutes) },
+            onCancelTimer = { viewModel.cancelSleepTimer() },
+            onDismiss = { isSleepTimerDialogOpen = false }
+        )
+    }
+
+    // Add Custom Station Dialog
+    if (isAddStationDialogOpen) {
+        AddStationDialog(
+            onAddStation = { name, url, lang, cat, freq, desc ->
+                viewModel.addCustomStation(name, url, lang, cat, freq, desc)
+            },
+            onDismiss = { isAddStationDialogOpen = false }
+        )
+    }
+}

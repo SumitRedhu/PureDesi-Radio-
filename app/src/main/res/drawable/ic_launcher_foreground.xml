@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Central broadcast beacon -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,42a5,5 0 1,0 0.001,0Z" />
+
+    <!-- Radio Tower Structure -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M52.5,47L43,76h4.5l2.2,-6.5h8.6l2.2,6.5H65L55.5,47h-3zM51,64.5l3,-9.5 3,9.5h-6z" />
+
+    <!-- Radio Waves Left & Right (Inner) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#10B981"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M42,35A15,15 0 0,0 42,57" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#10B981"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M66,35A15,15 0 0,1 66,57" />
+
+    <!-- Radio Waves Left & Right (Outer) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M34,28A26,26 0 0,0 34,64" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M74,28A26,26 0 0,1 74,64" />
+</vector>
