@@ -8,6 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -62,6 +66,14 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     private var currentStation: Station? = null
     private var currentTrackTitle: String? = null
 
+    // Smart Auto-Reconnect & Network Handover
+    private var reconnectAttempts = 0
+    private val maxReconnectAttempts = 5
+    private var reconnectJob: Job? = null
+    private var isUserPaused = false
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
     private var sleepTimerJob: Job? = null
     private var currentRemainingSeconds = 0
@@ -77,7 +89,36 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         }
 
         initializePlayer()
+        setupNetworkMonitoring()
         RadioPlayerManager.serviceListener = this
+    }
+
+    private fun setupNetworkMonitoring() {
+        try {
+            connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            networkCallback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    super.onAvailable(network)
+                    Log.d(TAG, "Network restored via NetworkCallback")
+                    if (!isUserPaused && currentStation != null) {
+                        val currentStatus = RadioPlayerManager.playbackState.value.status
+                        if (currentStatus == PlaybackStatus.ERROR || reconnectAttempts > 0) {
+                            serviceScope.launch {
+                                Log.i(TAG, "Internet restored: Auto-reconnecting to station...")
+                                reconnectAttempts = 0
+                                currentStation?.let { play(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            val request = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            networkCallback?.let { connectivityManager?.registerNetworkCallback(request, it) }
+        } catch (e: Exception) {
+            Log.e(TAG, "Unable to register network callback", e)
+        }
     }
 
     private fun initializePlayer() {
@@ -175,6 +216,9 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     }
 
     override fun play(station: Station) {
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        isUserPaused = false
         currentStation = station
         currentTrackTitle = null
         RadioPlayerManager.updateCurrentStation(station)
@@ -212,12 +256,16 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     }
 
     override fun pause() {
+        isUserPaused = true
+        reconnectJob?.cancel()
         exoPlayer?.playWhenReady = false
         RadioPlayerManager.updateStatus(PlaybackStatus.PAUSED)
         currentStation?.let { updateNotification(it, PlaybackStatus.PAUSED) }
     }
 
     override fun resume() {
+        isUserPaused = false
+        reconnectAttempts = 0
         exoPlayer?.let { player ->
             player.playWhenReady = true
             if (player.playbackState == Player.STATE_IDLE) {
@@ -231,6 +279,8 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     }
 
     override fun stop() {
+        isUserPaused = true
+        reconnectJob?.cancel()
         cancelSleepTimer()
         try {
             exoPlayer?.stop()
@@ -251,6 +301,8 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 updateNotification(station, PlaybackStatus.BUFFERING)
             }
             Player.STATE_READY -> {
+                reconnectAttempts = 0
+                reconnectJob?.cancel()
                 val status = if (player.playWhenReady) PlaybackStatus.PLAYING else PlaybackStatus.PAUSED
                 RadioPlayerManager.updateStatus(status)
                 updateNotification(station, status)
@@ -279,6 +331,8 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         val station = currentStation ?: return
         if (isPlaying) {
+            reconnectAttempts = 0
+            reconnectJob?.cancel()
             RadioPlayerManager.updateStatus(PlaybackStatus.PLAYING)
             updateNotification(station, PlaybackStatus.PLAYING)
         } else if (exoPlayer?.playbackState == Player.STATE_READY && exoPlayer?.playWhenReady == false) {
@@ -291,17 +345,39 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         val station = currentStation
         Log.e(TAG, "Player error on station ${station?.name}: ${error.errorCodeName}", error)
 
+        if (isUserPaused || station == null) return
+
         val isBadHttpStatus = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                 error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
 
-        val errorMsg = if (isBadHttpStatus) {
-            "Stream feed is currently offline. Please pick another channel."
-        } else {
-            "Unable to connect to stream. Tap to retry."
-        }
+        // If not a permanent 404/file not found, retry automatically with exponential backoff
+        if (!isBadHttpStatus && reconnectAttempts < maxReconnectAttempts) {
+            reconnectAttempts++
+            val delayMs = (1000L * (1 shl (reconnectAttempts - 1))).coerceAtMost(8000L)
+            val reconnectMsg = "Connection lost. Reconnecting in ${delayMs / 1000}s (Attempt $reconnectAttempts/$maxReconnectAttempts)..."
+            Log.w(TAG, reconnectMsg)
 
-        RadioPlayerManager.updateStatus(PlaybackStatus.ERROR, errorMsg)
-        station?.let { updateNotification(it, PlaybackStatus.ERROR) }
+            RadioPlayerManager.updateStatus(PlaybackStatus.BUFFERING, reconnectMsg)
+            updateNotification(station, PlaybackStatus.BUFFERING)
+
+            reconnectJob?.cancel()
+            reconnectJob = serviceScope.launch {
+                delay(delayMs)
+                if (!isUserPaused && currentStation?.id == station.id) {
+                    Log.i(TAG, "Executing auto-reconnect attempt $reconnectAttempts for ${station.name}")
+                    play(station)
+                }
+            }
+        } else {
+            reconnectAttempts = 0
+            val errorMsg = if (isBadHttpStatus) {
+                "Stream feed is currently offline. Please pick another channel."
+            } else {
+                "Connection lost after multiple retries. Tap to reconnect."
+            }
+            RadioPlayerManager.updateStatus(PlaybackStatus.ERROR, errorMsg)
+            updateNotification(station, PlaybackStatus.ERROR)
+        }
     }
 
     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -481,6 +557,10 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
 
     override fun onDestroy() {
         RadioPlayerManager.serviceListener = null
+        reconnectJob?.cancel()
+        try {
+            networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
+        } catch (_: Exception) {}
         sleepTimerJob?.cancel()
         com.example.audio.EqualizerManager.release()
         try {

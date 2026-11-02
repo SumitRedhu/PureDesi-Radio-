@@ -91,6 +91,20 @@ class RadioRepository(private val dao: RadioDao) {
         return id
     }
 
+    suspend fun saveStationToLibrary(station: Station): String {
+        val entity = CustomStationEntity(
+            id = if (station.id.startsWith("rb_") || station.id.startsWith("custom_")) station.id else "custom_" + UUID.randomUUID().toString().take(8),
+            name = station.name.trim(),
+            streamUrl = station.streamUrl.trim(),
+            language = station.language.ifBlank { "Hindi" },
+            category = station.category.ifBlank { "Online Stream" },
+            frequency = station.frequency.ifBlank { "Webcast" },
+            description = station.description.ifBlank { "Saved from online directory" }
+        )
+        dao.insertCustomStation(entity)
+        return entity.id
+    }
+
     suspend fun deleteCustomStation(stationId: String) {
         dao.deleteCustomStation(stationId)
         dao.deleteFavorite(stationId)

@@ -18,13 +18,14 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("Tarang", appName)
+    assertEquals("Pure Desi Radio", appName)
   }
 
   @Test
   fun `default stations are populated`() {
-    assertTrue("Should have curated Indian radio stations", DefaultStations.STATIONS.isNotEmpty())
+    assertTrue("Should have 40+ curated Indian radio stations", DefaultStations.STATIONS.size >= 40)
     val airVividh = DefaultStations.STATIONS.find { it.id == "air_vividh_bharati" }
     assertEquals("AIR Vividh Bharati", airVividh?.name)
+    assertTrue("Should contain multiple regional languages", DefaultStations.LANGUAGES.contains("Punjabi"))
   }
 }

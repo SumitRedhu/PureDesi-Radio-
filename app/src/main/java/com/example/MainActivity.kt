@@ -58,6 +58,7 @@ import com.example.ui.components.SleepTimerDialog
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.StationBrowserScreen
+import com.example.ui.screens.ZenModeScreen
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.SlateBlack
@@ -114,6 +115,7 @@ fun TarangApp(viewModel: RadioViewModel) {
     var isAddStationDialogOpen by remember { mutableStateOf(false) }
     var isEqualizerDialogOpen by remember { mutableStateOf(false) }
     var isAlarmDialogOpen by remember { mutableStateOf(false) }
+    var isZenModeOpen by remember { mutableStateOf(false) }
 
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val allStations by viewModel.allStations.collectAsStateWithLifecycle()
@@ -270,7 +272,23 @@ fun TarangApp(viewModel: RadioViewModel) {
                     )
                 }
             },
+            onOpenZenMode = {
+                isNowPlayingExpanded = false
+                isZenModeOpen = true
+            },
             onDismiss = { isNowPlayingExpanded = false }
+        )
+    }
+
+    // Distraction-Free OLED Black Zen Mode Screen
+    if (isZenModeOpen && playbackState.currentStation != null) {
+        ZenModeScreen(
+            playbackState = playbackState,
+            onTogglePlayPause = { viewModel.togglePlayPause() },
+            onNextStation = { viewModel.playNext() },
+            onPreviousStation = { viewModel.playPrevious() },
+            onOpenSleepTimer = { isSleepTimerDialogOpen = true },
+            onDismiss = { isZenModeOpen = false }
         )
     }
 

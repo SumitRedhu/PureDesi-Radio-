@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -99,6 +100,7 @@ fun NowPlayingSheet(
     onOpenEqualizer: () -> Unit,
     onOpenAlarm: () -> Unit,
     onToggleRecord: () -> Unit,
+    onOpenZenMode: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val station = playbackState.currentStation ?: return
@@ -169,16 +171,30 @@ fun NowPlayingSheet(
                     )
                 }
 
-                IconButton(
-                    onClick = { onToggleFavorite(station) },
-                    modifier = Modifier.testTag("favorite_toggle_button")
-                ) {
-                    Icon(
-                        imageVector = if (station.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
-                        tint = if (station.isFavorite) ErrorRed else TextMuted,
-                        modifier = Modifier.size(26.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onOpenZenMode,
+                        modifier = Modifier.testTag("open_zen_mode_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DarkMode,
+                            contentDescription = "OLED Zen Mode",
+                            tint = CyberCyan,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { onToggleFavorite(station) },
+                        modifier = Modifier.testTag("favorite_toggle_button")
+                    ) {
+                        Icon(
+                            imageVector = if (station.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            tint = if (station.isFavorite) ErrorRed else TextMuted,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                 }
             }
 

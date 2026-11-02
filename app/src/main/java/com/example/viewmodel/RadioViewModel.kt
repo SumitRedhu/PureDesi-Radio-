@@ -15,6 +15,9 @@ import com.example.data.model.Station
 import com.example.data.repository.RadioRepository
 import com.example.service.RadioPlaybackService
 import com.example.service.RadioPlayerManager
+import com.example.data.remote.RadioBrowserApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +27,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
+
+    // Online Radio-Browser Community Directory (1,000+ Indian stations)
+    private val _onlineStations = MutableStateFlow<List<Station>>(emptyList())
+    val onlineStations: StateFlow<List<Station>> = _onlineStations.asStateFlow()
+
+    private val _isOnlineLoading = MutableStateFlow(false)
+    val isOnlineLoading: StateFlow<Boolean> = _isOnlineLoading.asStateFlow()
+
+    private val _onlineError = MutableStateFlow<String?>(null)
+    val onlineError: StateFlow<String?> = _onlineError.asStateFlow()
+
+    private val _onlineQuery = MutableStateFlow("")
+    val onlineQuery: StateFlow<String> = _onlineQuery.asStateFlow()
+
+    private val _savedOnlineIds = MutableStateFlow<Set<String>>(emptySet())
+    val savedOnlineIds: StateFlow<Set<String>> = _savedOnlineIds.asStateFlow()
+
+    private var onlineSearchJob: Job? = null
+
+    init {
+        loadPopularOnlineStations()
+    }
 
     val playbackState: StateFlow<PlaybackState> = RadioPlayerManager.playbackState
 
@@ -104,6 +129,73 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
     fun onCategorySelected(category: String) {
         _selectedCategory.value = category
+    }
+
+    fun loadPopularOnlineStations() {
+        viewModelScope.launch {
+            _isOnlineLoading.value = true
+            _onlineError.value = null
+            val result = RadioBrowserApi.getPopularIndianStations()
+            result.onSuccess { stations ->
+                _onlineStations.value = stations
+                _isOnlineLoading.value = false
+            }.onFailure { ex ->
+                _onlineError.value = ex.message ?: "Failed loading online directory"
+                _isOnlineLoading.value = false
+            }
+        }
+    }
+
+    fun onOnlineQueryChanged(query: String) {
+        _onlineQuery.value = query
+        onlineSearchJob?.cancel()
+        onlineSearchJob = viewModelScope.launch {
+            delay(400) // debounce
+            if (query.isBlank()) {
+                loadPopularOnlineStations()
+            } else {
+                searchOnlineStations(query)
+            }
+        }
+    }
+
+    fun searchOnlineStations(query: String) {
+        viewModelScope.launch {
+            _isOnlineLoading.value = true
+            _onlineError.value = null
+            val result = RadioBrowserApi.searchIndianStations(query)
+            result.onSuccess { stations ->
+                _onlineStations.value = stations
+                _isOnlineLoading.value = false
+            }.onFailure { ex ->
+                _onlineError.value = ex.message ?: "No stations found online"
+                _isOnlineLoading.value = false
+            }
+        }
+    }
+
+    fun searchOnlineByTag(tag: String) {
+        _onlineQuery.value = tag
+        viewModelScope.launch {
+            _isOnlineLoading.value = true
+            _onlineError.value = null
+            val result = RadioBrowserApi.searchByTagOrLanguage(tag)
+            result.onSuccess { stations ->
+                _onlineStations.value = stations
+                _isOnlineLoading.value = false
+            }.onFailure { ex ->
+                _onlineError.value = ex.message ?: "No stations found for tag: $tag"
+                _isOnlineLoading.value = false
+            }
+        }
+    }
+
+    fun saveOnlineStation(station: Station, onSaved: (String) -> Unit = {}) {
+        viewModelScope.launch {
+            val savedId = repository.saveStationToLibrary(station)
+            _savedOnlineIds.value = _savedOnlineIds.value + station.id
+            onSaved(savedId)
+        }
     }
 
     fun playStation(context: Context, station: Station) {

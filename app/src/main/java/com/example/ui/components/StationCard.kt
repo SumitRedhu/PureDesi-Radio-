@@ -55,6 +55,9 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.WarningAmber
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+
 @Composable
 fun StationCard(
     station: Station,
@@ -65,6 +68,7 @@ fun StationCard(
     onDeleteCustom: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val isPlayingThis = isCurrentStation && playbackStatus == PlaybackStatus.PLAYING
     val isBufferingThis = isCurrentStation && playbackStatus == PlaybackStatus.BUFFERING
 
@@ -75,7 +79,10 @@ fun StationCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onPlayClick() }
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onPlayClick()
+            }
             .testTag("station_card_${station.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = cardContainerColor),
@@ -164,7 +171,10 @@ fun StationCard(
 
                 // Favorite Action
                 IconButton(
-                    onClick = onFavoriteToggle,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onFavoriteToggle()
+                    },
                     modifier = Modifier
                         .size(44.dp)
                         .testTag("fav_button_${station.id}")
@@ -180,7 +190,10 @@ fun StationCard(
                 // Delete custom station option
                 if (station.isCustom && onDeleteCustom != null) {
                     IconButton(
-                        onClick = onDeleteCustom,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDeleteCustom()
+                        },
                         modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
@@ -200,7 +213,10 @@ fun StationCard(
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(if (isPlayingThis) EmeraldAccent else SlateElevated)
-                        .clickable { onPlayClick() }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onPlayClick()
+                        }
                         .testTag("play_button_${station.id}"),
                     contentAlignment = Alignment.Center
                 ) {
