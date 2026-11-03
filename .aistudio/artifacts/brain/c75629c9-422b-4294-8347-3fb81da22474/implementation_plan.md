@@ -1,51 +1,52 @@
-# Implementation Plan: Pure Desi Radio Evolution Roadmap (COMPLETED)
+# Station Selection Screen Refactoring: Pinned Controls with Nested Weight LazyColumn
 
-A sequential, phased roadmap combining core audio reliability, extensive channel expansion (matching and exceeding aggregator directories like RadioIndia.in), and refined modern UI/UX design—all while keeping the application minimal, battery-friendly, and lightweight.
+Refactored the station selection screen architecture to pin the search bar and filter controls at the top while allocating the entire remaining flexible viewport space to a natively scrollable `LazyColumn` via nested `Modifier.weight(1f)`. This layout maintains instant access to search and filters while ensuring multiple station cards remain visible and fluidly scrollable even under maximum system text scaling.
 
 ---
 
-## Roadmap Phases Status
+## 1. Architecture Overview
+
+### The Solution: Pinned Controls + Nested Weights
+- **Pinned Header & Mode Switcher**:
+  - Ultra-compact, single-line header with title and quick actions (Zen Mode, Equalizer, Add Stream).
+  - Compact mode segmented tabs ("Library (X)" vs "1,000+ Online").
+- **Pinned Search & Filter Component Section**:
+  - Curated Library Tab: Compact search field (`singleLine = true`), Filter & Regions trigger button row, and quick regional scrollable chips pinned directly above the list.
+  - Online Directory Tab: Online search field, country directory picker, and genre/preset tag chips pinned directly above the list.
+- **Nested Weight LazyColumn (`Modifier.weight(1f)`)**:
+  - `LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f))` takes up 100% of the remaining flexible vertical space.
+  - Ensures a strictly bounded height for Compose's virtualization engine, enabling smooth native fling and momentum scrolling.
+  - Padding adjusted from 120dp down to 16dp at the bottom, recovering over 100dp of usable vertical space.
+- **Font Scaling Guardrails & Resilient Layouts**:
+  - `TarangTheme` clamps font scale (`currentDensity.fontScale.coerceIn(0.85f, 1.25f)`), allowing enlarged accessibility text while preventing UI controls from exceeding standard component bounds.
+  - Station card titles and descriptions use `maxLines = 1` with `TextOverflow.Ellipsis`.
+
+---
+
+## 2. Layout Structure
 
 ```
-┌────────────────────────────────────────────────────────┐
-│             Pure Desi Radio (v1.2.0)                   │
-├────────────────────────────────────────────────────────┤
-│  ✅ PHASE 1: Core Reliability & OLED Zen Mode (Done)   │
-│   • Smart Auto-Reconnect with exponential backoff      │
-│   • Distraction-free OLED pitch-black Zen Mode         │
-│   • Gesture controls (swipe volume & station skip)     │
-├────────────────────────────────────────────────────────┤
-│  ✅ PHASE 2: Massive Channel Expansion (Done)          │
-│   • Expand bundled stations to 45+ curated feeds       │
-│   • Live Radio-Browser Directory (1,000+ Indian feeds) │
-│   • 1-tap live stream & 1-tap save to local library    │
-├────────────────────────────────────────────────────────┤
-│  ✅ PHASE 3: UI & UX Polish (Done)                     │
-│   • Refined minimal typography and tactile haptics     │
-│   • Dual-tab segmented library & online explorer       │
-│   • Streamlined category pills and search ergonomics   │
-└────────────────────────────────────────────────────────┘
+Column(modifier = Modifier.fillMaxSize().background(SlateBlack))
+│
+├── Compact Top Header (34dp icons + title)              [Pinned]
+├── Segmented Mode Tabs (Library vs 1,000+ Online)       [Pinned]
+│
+├── Pinned Controls Column:                              [Pinned]
+│   ├── Search OutlinedTextField (single-line)
+│   ├── Filter & Regions trigger + Reset button
+│   └── Regional Filter Chips (horizontal scroll)
+│
+└── LazyColumn(Modifier.fillMaxWidth().weight(1f))       [Takes All Flexible Space]
+    ├── Station Card 1
+    ├── Station Card 2
+    ├── Station Card 3
+    └── ... (smooth native scrolling)
 ```
 
 ---
 
-## Implementation Summary
+## 3. Verification & Results
 
-### Phase 1: Core Audio Resilience & OLED Zen Mode
-- **Smart Stream Auto-Reconnect & Network Handover**: Implemented in `RadioPlaybackService.kt` using `ConnectivityManager.NetworkCallback` and exponential backoff retry state machine (1s, 2s, 4s, 8s, up to 5 attempts).
-- **Distraction-Free OLED Black Zen Mode**: Implemented in `ZenModeScreen.kt` with pure `#000000` AMOLED display, glowing dynamic audio visualizer, digital clock & date, vertical drag for volume with a visual gauge, horizontal swipe station switching, double-tap play/pause, single-tap controls toggle, and sleep timer access.
-
-### Phase 2: Channel Expansion to 1,000+ Stations
-- **45+ Pre-Bundled Curated Stations**: Added high-availability feeds in `DefaultStations.kt` across All India Radio (Vividh Bharati, FM Gold, FM Rainbow, News 24x7, Urdu), Bollywood & Retro Legends (Kishore, Lata, Rafi, Mukesh, Asha, RD Burman, Ghazal Mehfil), Devotional (Sri Harmandir Sahib Live Gurbani 24/7, Krishna, Ram, Shiva, Bhakti Sagar, Sufi), and Regional stations (Punjabi, Telugu, Tamil, Malayalam, Kannada, Marathi, Bengali, Gujarati).
-- **Live Community Directory (Radio-Browser Integration)**: Built `RadioBrowserApi.kt` querying the decentralized open network with automated server failover (`de1`, `nl1`, `at1`), debounced real-time search, quick genre/language preset chips, 1-tap instant streaming, and 1-tap "+ Save to My Radio" to persist directly into SQLite Room.
-
-### Phase 3: UI & UX Polish
-- **Dual-Mode Segmented Selector**: Fast switching between "Library (Curated & Saved)" and "1,000+ Online".
-- **Tactile Haptic Feedback**: Added Compose `LocalHapticFeedback` across all station cards, favorite hearts, play buttons, and tab switches.
-- **Version Bump**: Bumped to `v1.2.0` (versionCode 3) in `app/build.gradle.kts`.
-
----
-
-## Verification Results
-- `compile_applet`: **BUILD SUCCESSFUL** (0 compilation errors).
-- `gradle :app:testDebugUnitTest`: **BUILD SUCCESSFUL in 29s** (All Robolectric and unit tests passed).
+- **Compilation**: `compile_applet` passed cleanly.
+- **Unit & Robolectric Tests**: `gradle :app:testDebugUnitTest` executed with 33 tasks (5 executed, 28 up-to-date, BUILD SUCCESSFUL in 21s). All tests passed.
+- **User Experience**: Multiple channel cards are visible at once, search and filters remain immediately accessible at the top, and scrolling is native and fluid even at maximum text scale.

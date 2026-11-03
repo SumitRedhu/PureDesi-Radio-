@@ -148,60 +148,50 @@ fun StationBrowserScreen(
             .fillMaxSize()
             .background(SlateBlack)
     ) {
-        // App Header
+        // Compact App Header (Sleek, low-profile pinned top bar)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(EmeraldAccent.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Radio,
-                            contentDescription = null,
-                            tint = EmeraldAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Pure Desi Radio",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.ExtraBold
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(EmeraldAccent.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Radio,
+                        contentDescription = null,
+                        tint = EmeraldAccent,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Live Indian Radio • 100% Zero Telemetry",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextMuted,
-                    fontSize = 11.sp
+                    text = "Pure Desi Radio",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
-            // Header Action Buttons: Zen Mode, Equalizer, Add Custom
+            // Compact Header Action Buttons: Zen Mode, Equalizer, Add Custom
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // OLED Zen Mode Shortcut
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onOpenZenMode()
                     },
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(SlateElevated)
                         .border(1.dp, SlateCardBorder, CircleShape)
@@ -211,18 +201,17 @@ fun StationBrowserScreen(
                         imageVector = Icons.Default.DarkMode,
                         contentDescription = "OLED Zen Mode",
                         tint = CyberCyan,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
-                // Studio Equalizer Shortcut
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onOpenEqualizer()
                     },
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(SlateElevated)
                         .border(1.dp, SlateCardBorder, CircleShape)
@@ -232,18 +221,17 @@ fun StationBrowserScreen(
                         imageVector = Icons.Default.GraphicEq,
                         contentDescription = "Studio Equalizer",
                         tint = EmeraldAccent,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
-                // Add Custom Stream Button
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onOpenAddStation()
                     },
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(SlateElevated)
                         .border(1.dp, SlateCardBorder, CircleShape)
@@ -253,32 +241,31 @@ fun StationBrowserScreen(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Add Custom Stream",
                         tint = TextPrimary,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
         }
 
-        // Top Navigation Mode Segment: Curated Library vs 1,000+ Online Directory
+        // Compact Mode Tabs (Curated Library vs 1,000+ Online)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(SlateElevated)
-                .padding(4.dp)
+                .padding(3.dp)
         ) {
-            // Tab 0: Curated & Saved
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (currentTab == 0) EmeraldAccent else SlateElevated)
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         currentTab = 0
                     }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 6.dp)
                     .testTag("tab_curated_library"),
                 contentAlignment = Alignment.Center
             ) {
@@ -287,29 +274,28 @@ fun StationBrowserScreen(
                         imageVector = Icons.Default.Radio,
                         contentDescription = null,
                         tint = if (currentTab == 0) SlateBlack else TextMuted,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Library (${stations.size})",
                         color = if (currentTab == 0) SlateBlack else TextSecondary,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (currentTab == 0) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
 
-            // Tab 1: Explore 1,000+ Online
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (currentTab == 1) CyberCyan else SlateElevated)
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         currentTab = 1
                     }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 6.dp)
                     .testTag("tab_explore_online"),
                 contentAlignment = Alignment.Center
             ) {
@@ -318,251 +304,247 @@ fun StationBrowserScreen(
                         imageVector = Icons.Default.Public,
                         contentDescription = null,
                         tint = if (currentTab == 1) SlateBlack else TextMuted,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "1,000+ Online",
                         color = if (currentTab == 1) SlateBlack else TextSecondary,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (currentTab == 1) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
         if (currentTab == 0) {
             // ==================== TAB 0: CURATED & LOCAL LIBRARY ====================
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { viewModel.onSearchQueryChanged(it) },
-                placeholder = { Text("Search AIR, stations, frequencies, cities...", color = TextMuted) },
-                leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = TextMuted)
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary)
-                        }
-                    }
-                },
-                singleLine = true,
+            // Pinned Search and Filter Controls (Always accessible at top)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("search_station_input"),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = SlateElevated,
-                    unfocusedContainerColor = SlateElevated,
-                    focusedBorderColor = EmeraldAccent,
-                    unfocusedBorderColor = SlateCardBorder,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    cursorColor = EmeraldAccent
-                )
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Compact Filter Trigger & Active Status Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val hasActiveFilter = selectedCategory != "All" || selectedLanguage != "All" || selectedRegion != "All"
-
-                // Filter Pill Button
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (hasActiveFilter) EmeraldAccent.copy(alpha = 0.18f) else SlateElevated)
-                        .border(
-                            1.dp,
-                            if (hasActiveFilter) EmeraldAccent else SlateCardBorder,
-                            RoundedCornerShape(12.dp)
-                        )
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            isFilterSheetOpen = true
+                // Search Input Field
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { viewModel.onSearchQueryChanged(it) },
+                    placeholder = { Text("Search AIR, stations, cities...", color = TextMuted, fontSize = 13.sp) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = "Search", tint = TextMuted, modifier = Modifier.size(18.dp))
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                            }
                         }
-                        .padding(horizontal = 14.dp, vertical = 9.dp)
-                        .testTag("open_filter_sheet_button"),
+                    },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("search_station_input"),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SlateElevated,
+                        unfocusedContainerColor = SlateElevated,
+                        focusedBorderColor = EmeraldAccent,
+                        unfocusedBorderColor = SlateCardBorder,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        cursorColor = EmeraldAccent
+                    )
+                )
+
+                // Filter & Regions Trigger Row
+                val hasActiveFilter = selectedCategory != "All" || selectedLanguage != "All" || selectedRegion != "All"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Tune,
-                        contentDescription = "Filter Channels",
-                        tint = if (hasActiveFilter) EmeraldAccent else TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = when {
-                            selectedRegion != "All" && selectedCategory != "All" -> "$selectedRegion • $selectedCategory"
-                            selectedRegion != "All" -> selectedRegion
-                            selectedCategory != "All" && selectedLanguage != "All" -> "$selectedCategory • $selectedLanguage"
-                            selectedCategory != "All" -> selectedCategory
-                            selectedLanguage != "All" -> selectedLanguage
-                            else -> "Filter & Regions"
-                        },
-                        color = if (hasActiveFilter) EmeraldAccent else TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = if (hasActiveFilter) FontWeight.Bold else FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = if (hasActiveFilter) EmeraldAccent else TextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                // Quick Reset Button when filtered
-                if (hasActiveFilter) {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.onCategorySelected("All")
-                            viewModel.onLanguageSelected("All")
-                            viewModel.onRegionSelected("All")
-                        },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(SlateElevated)
-                            .border(1.dp, SlateCardBorder, CircleShape)
-                            .testTag("reset_filters_pill_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Reset Filters",
-                            tint = TextMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Station Count Badge
-                Text(
-                    text = "${stations.size} STATIONS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted,
-                    letterSpacing = 1.sp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Horizontal Quick Region & Diaspora Bar
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(DefaultStations.REGION_FILTERS) { regionFilter ->
-                    val isSelected = (selectedRegion == regionFilter.displayName) ||
-                            (selectedRegion == "All" && regionFilter.id == "all")
-
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) EmeraldAccent else SlateElevated)
+                            .background(if (hasActiveFilter) EmeraldAccent.copy(alpha = 0.18f) else SlateElevated)
                             .border(
                                 1.dp,
-                                if (isSelected) EmeraldAccent else SlateCardBorder,
+                                if (hasActiveFilter) EmeraldAccent else SlateCardBorder,
                                 RoundedCornerShape(10.dp)
                             )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (regionFilter.id == "all") {
-                                    viewModel.onRegionSelected("All")
-                                } else if (isSelected) {
-                                    viewModel.onRegionSelected("All")
-                                } else {
-                                    viewModel.onRegionSelected(regionFilter.displayName)
-                                }
+                                isFilterSheetOpen = true
                             }
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
-                            .testTag("quick_region_${regionFilter.id}"),
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("open_filter_sheet_button"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = regionFilter.flag, fontSize = 14.sp)
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Filter Channels",
+                            tint = if (hasActiveFilter) EmeraldAccent else TextSecondary,
+                            modifier = Modifier.size(15.dp)
+                        )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = regionFilter.displayName,
-                            color = if (isSelected) SlateBlack else TextSecondary,
+                            text = when {
+                                selectedRegion != "All" && selectedCategory != "All" -> "$selectedRegion • $selectedCategory"
+                                selectedRegion != "All" -> selectedRegion
+                                selectedCategory != "All" && selectedLanguage != "All" -> "$selectedCategory • $selectedLanguage"
+                                selectedCategory != "All" -> selectedCategory
+                                selectedLanguage != "All" -> selectedLanguage
+                                else -> "Filter & Regions"
+                            },
+                            color = if (hasActiveFilter) EmeraldAccent else TextPrimary,
                             fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (hasActiveFilter) FontWeight.Bold else FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = if (hasActiveFilter) EmeraldAccent else TextMuted,
+                            modifier = Modifier.size(15.dp)
                         )
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Station List or Empty State
-            if (stations.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.SearchOff,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "No stations match filters",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Switch to '1,000+ Online' to discover live community broadcasts.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                    if (hasActiveFilter) {
+                        IconButton(
                             onClick = {
-                                viewModel.onSearchQueryChanged("")
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.onCategorySelected("All")
                                 viewModel.onLanguageSelected("All")
                                 viewModel.onRegionSelected("All")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = SlateElevated),
-                            shape = RoundedCornerShape(10.dp)
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(SlateElevated)
+                                .border(1.dp, SlateCardBorder, CircleShape)
+                                .testTag("reset_filters_pill_button")
                         ) {
-                            Text("Reset All Filters", color = EmeraldAccent)
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Reset Filters",
+                                tint = TextMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Text(
+                        text = "${stations.size} STATIONS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted,
+                        letterSpacing = 1.sp,
+                        fontSize = 11.sp
+                    )
+                }
+
+                // Quick Region horizontal chips
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(DefaultStations.REGION_FILTERS) { regionFilter ->
+                        val isSelected = (selectedRegion == regionFilter.displayName) ||
+                                (selectedRegion == "All" && regionFilter.id == "all")
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isSelected) EmeraldAccent else SlateElevated)
+                                .border(
+                                    1.dp,
+                                    if (isSelected) EmeraldAccent else SlateCardBorder,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (regionFilter.id == "all") {
+                                        viewModel.onRegionSelected("All")
+                                    } else if (isSelected) {
+                                        viewModel.onRegionSelected("All")
+                                    } else {
+                                        viewModel.onRegionSelected(regionFilter.displayName)
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .testTag("quick_region_${regionFilter.id}"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = regionFilter.flag, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = regionFilter.displayName,
+                                color = if (isSelected) SlateBlack else TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
                         }
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("stations_list"),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            }
+
+            // LazyColumn taking remaining flexible space with nested weight(1f)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .testTag("stations_list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Empty State or Station Items
+                if (stations.isEmpty()) {
+                    item(key = "empty_state") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.SearchOff,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = "No stations match filters",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Switch to '1,000+ Online' to discover live community broadcasts.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        viewModel.onSearchQueryChanged("")
+                                        viewModel.onCategorySelected("All")
+                                        viewModel.onLanguageSelected("All")
+                                        viewModel.onRegionSelected("All")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = SlateElevated),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Reset All Filters", color = EmeraldAccent)
+                                }
+                            }
+                        }
+                    }
+                } else {
                     items(stations, key = { it.id }) { station ->
                         StationCard(
                             station = station,
@@ -585,241 +567,250 @@ fun StationBrowserScreen(
             }
         } else {
             // ==================== TAB 1: EXPLORE 1,000+ ONLINE ====================
-            // Search Bar for Online Directory
-            OutlinedTextField(
-                value = onlineQuery,
-                onValueChange = { viewModel.onOnlineQueryChanged(it) },
-                placeholder = { Text("Search 1,000+ Indian stations, AIR, cities...", color = TextMuted) },
-                leadingIcon = {
-                    Icon(Icons.Default.Explore, contentDescription = "Search Online", tint = CyberCyan)
-                },
-                trailingIcon = {
-                    if (onlineQuery.isNotBlank()) {
-                        IconButton(onClick = { viewModel.onOnlineQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary)
+            // Pinned Online Search, Countries, and Tags Controls (Always accessible at top)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                // Online Search Input Field
+                OutlinedTextField(
+                    value = onlineQuery,
+                    onValueChange = { viewModel.onOnlineQueryChanged(it) },
+                    placeholder = { Text("Search 1,000+ stations, AIR, cities...", color = TextMuted, fontSize = 13.sp) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Explore, contentDescription = "Search Online", tint = CyberCyan, modifier = Modifier.size(18.dp))
+                    },
+                    trailingIcon = {
+                        if (onlineQuery.isNotBlank()) {
+                            IconButton(onClick = { viewModel.onOnlineQueryChanged("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("online_search_input"),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = SlateElevated,
-                    unfocusedContainerColor = SlateElevated,
-                    focusedBorderColor = CyberCyan,
-                    unfocusedBorderColor = SlateCardBorder,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    cursorColor = CyberCyan
-                )
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Global Online Country Directory Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DefaultStations.ONLINE_COUNTRIES.forEach { countryOption ->
-                    val isSelected = selectedOnlineCountryCode.equals(countryOption.code, ignoreCase = true)
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) CyberCyan else SlateElevated)
-                            .border(
-                                1.dp,
-                                if (isSelected) CyberCyan else SlateCardBorder,
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.onOnlineCountrySelected(countryOption.code)
-                            }
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
-                            .testTag("online_country_${countryOption.code}"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = countryOption.flag, fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = countryOption.name,
-                            color = if (isSelected) SlateBlack else TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Quick Category / Language Preset Tags for Online Discovery
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ONLINE_PRESET_TAGS.forEach { tag ->
-                    val isSelected = onlineQuery.equals(tag, ignoreCase = true)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (isSelected) {
-                                viewModel.onOnlineQueryChanged("")
-                            } else {
-                                viewModel.searchOnlineByTag(tag)
-                            }
-                        },
-                        label = { Text(tag) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = SlateElevated,
-                            selectedContainerColor = CyberCyan,
-                            labelColor = TextSecondary,
-                            selectedLabelColor = SlateBlack
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = SlateCardBorder,
-                            selectedBorderColor = CyberCyan,
-                            enabled = true,
-                            selected = isSelected
-                        ),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Status bar: Count and Loading indicator
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isOnlineLoading) "SCANNING DIRECTORY..." else "${onlineStations.size} ONLINE STATIONS FOUND",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isOnlineLoading) CyberCyan else TextMuted,
-                    letterSpacing = 1.2.sp
-                )
-                if (isOnlineLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        color = CyberCyan,
-                        strokeWidth = 2.dp
-                    )
-                }
-            }
-
-            if (isOnlineLoading && onlineStations.isEmpty()) {
-                Box(
+                    },
+                    singleLine = true,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = CyberCyan, modifier = Modifier.size(44.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Querying live Indian radio directory...",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Connecting to decentralized Radio-Browser network",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted
-                        )
-                    }
-                }
-            } else if (onlineError != null && onlineStations.isEmpty()) {
-                Box(
+                        .fillMaxWidth()
+                        .testTag("online_search_input"),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SlateElevated,
+                        unfocusedContainerColor = SlateElevated,
+                        focusedBorderColor = CyberCyan,
+                        unfocusedBorderColor = SlateCardBorder,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        cursorColor = CyberCyan
+                    )
+                )
+
+                // Global Online Country Directory Bar
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "Could not fetch online stations",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = onlineError ?: "Please check internet connection.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { viewModel.loadPopularOnlineStations() },
-                            colors = ButtonDefaults.buttonColors(containerColor = SlateElevated),
-                            shape = RoundedCornerShape(10.dp)
+                    DefaultStations.ONLINE_COUNTRIES.forEach { countryOption ->
+                        val isSelected = selectedOnlineCountryCode.equals(countryOption.code, ignoreCase = true)
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isSelected) CyberCyan else SlateElevated)
+                                .border(
+                                    1.dp,
+                                    if (isSelected) CyberCyan else SlateCardBorder,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.onOnlineCountrySelected(countryOption.code)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .testTag("online_country_${countryOption.code}"),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Retry Network", color = CyberCyan)
+                            Text(text = countryOption.flag, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = countryOption.name,
+                                color = if (isSelected) SlateBlack else TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
                         }
                     }
                 }
-            } else if (onlineStations.isEmpty()) {
-                Box(
+
+                // Quick Category / Language Preset Tags for Online Discovery
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.SearchOff,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "No online stations found",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Try searching for a different language, tag, or city name.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                    ONLINE_PRESET_TAGS.forEach { tag ->
+                        val isSelected = onlineQuery.equals(tag, ignoreCase = true)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (isSelected) {
+                                    viewModel.onOnlineQueryChanged("")
+                                } else {
+                                    viewModel.searchOnlineByTag(tag)
+                                }
+                            },
+                            label = { Text(tag, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = SlateElevated,
+                                selectedContainerColor = CyberCyan,
+                                labelColor = TextSecondary,
+                                selectedLabelColor = SlateBlack
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                borderColor = SlateCardBorder,
+                                selectedBorderColor = CyberCyan,
+                                enabled = true,
+                                selected = isSelected
+                            ),
+                            shape = RoundedCornerShape(8.dp)
                         )
                     }
                 }
-            } else {
-                LazyColumn(
+
+                // Status bar: Count and Loading indicator
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("online_stations_list"),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text(
+                        text = if (isOnlineLoading) "SCANNING DIRECTORY..." else "${onlineStations.size} ONLINE STATIONS FOUND",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isOnlineLoading) CyberCyan else TextMuted,
+                        letterSpacing = 1.sp,
+                        fontSize = 11.sp
+                    )
+                    if (isOnlineLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(13.dp),
+                            color = CyberCyan,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+            }
+
+            // Online LazyColumn taking remaining flexible space with nested weight(1f)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .testTag("online_stations_list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Empty / Loading / Error / Station Items
+                if (isOnlineLoading && onlineStations.isEmpty()) {
+                    item(key = "online_loading") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = CyberCyan, modifier = Modifier.size(40.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Text(
+                                    text = "Querying live Indian radio directory...",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextPrimary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Connecting to decentralized Radio-Browser network",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted
+                                )
+                            }
+                        }
+                    }
+                } else if (onlineError != null && onlineStations.isEmpty()) {
+                    item(key = "online_error") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Could not fetch online stations",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = onlineError ?: "Please check internet connection.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Button(
+                                    onClick = { viewModel.loadPopularOnlineStations() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = SlateElevated),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Retry Network", color = CyberCyan)
+                                }
+                            }
+                        }
+                    }
+                } else if (onlineStations.isEmpty()) {
+                    item(key = "online_empty") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.SearchOff,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "No online stations found",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Try searching for a different language, tag, or city name.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                } else {
                     items(onlineStations, key = { it.id }) { onlineStation ->
                         val isAlreadySaved = savedOnlineIds.contains(onlineStation.id) ||
                                 savedStreamUrls.contains(onlineStation.streamUrl.trim())

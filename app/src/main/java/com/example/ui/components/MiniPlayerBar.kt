@@ -73,23 +73,23 @@ fun MiniPlayerBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .padding(horizontal = 12.dp, vertical = 3.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(SlateElevated)
-                .border(1.dp, EmeraldAccent.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                .border(1.dp, EmeraldAccent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                 .clickable { onExpandClick() }
                 .testTag("mini_player_bar")
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Station Icon or Live Dot
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(SlateBlack)
                         .border(1.dp, EmeraldAccent.copy(alpha = 0.6f), CircleShape),

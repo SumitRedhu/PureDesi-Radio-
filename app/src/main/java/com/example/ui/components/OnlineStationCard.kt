@@ -89,7 +89,7 @@ fun OnlineStationCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -98,7 +98,7 @@ fun OnlineStationCard(
                 // Online Globe / Playing Icon
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(if (isCurrentStation) EmeraldAccent.copy(alpha = 0.15f) else SlateElevated)
                         .border(
@@ -113,19 +113,19 @@ fun OnlineStationCard(
                             imageVector = Icons.Default.GraphicEq,
                             contentDescription = "Playing",
                             tint = EmeraldAccent,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
                             tint = if (isCurrentStation) EmeraldAccent else CyberCyan,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
