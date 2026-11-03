@@ -116,23 +116,23 @@ object RadioPlayerManager {
     }
 
     fun playNext() {
-        val current = _playbackState.value.currentStation ?: return
         if (stationList.isEmpty()) return
-        val currentIndex = stationList.indexOfFirst { it.id == current.id }
-        if (currentIndex != -1) {
-            val nextIndex = (currentIndex + 1) % stationList.size
-            playStation(stationList[nextIndex])
-        }
+        val current = _playbackState.value.currentStation
+        val currentIndex = if (current != null) stationList.indexOfFirst { it.id == current.id } else -1
+        val nextIndex = if (currentIndex != -1) (currentIndex + 1) % stationList.size else 0
+        playStation(stationList[nextIndex])
     }
 
     fun playPrevious() {
-        val current = _playbackState.value.currentStation ?: return
         if (stationList.isEmpty()) return
-        val currentIndex = stationList.indexOfFirst { it.id == current.id }
-        if (currentIndex != -1) {
-            val prevIndex = if (currentIndex - 1 < 0) stationList.size - 1 else currentIndex - 1
-            playStation(stationList[prevIndex])
+        val current = _playbackState.value.currentStation
+        val currentIndex = if (current != null) stationList.indexOfFirst { it.id == current.id } else -1
+        val prevIndex = if (currentIndex != -1) {
+            if (currentIndex - 1 < 0) stationList.size - 1 else currentIndex - 1
+        } else {
+            stationList.size - 1
         }
+        playStation(stationList[prevIndex])
     }
 
     fun stopPlayback() {

@@ -58,6 +58,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,6 +122,9 @@ fun NowPlayingSheet(
         label = "pulse"
     )
 
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -133,7 +138,7 @@ fun NowPlayingSheet(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top Bar
@@ -412,7 +417,11 @@ fun NowPlayingSheet(
                         .clip(RoundedCornerShape(14.dp))
                         .background(SlateElevated)
                         .border(1.dp, SlateCardBorder, RoundedCornerShape(14.dp))
-                        .clickable { onOpenEqualizer() }
+                        .clickable {
+                            coroutineScope.launch {
+                                scrollState.animateScrollTo(scrollState.maxValue)
+                            }
+                        }
                         .padding(vertical = 10.dp, horizontal = 4.dp)
                         .testTag("open_equalizer_button"),
                     contentAlignment = Alignment.Center
@@ -640,7 +649,16 @@ fun NowPlayingSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Real-Time Material3 Sliders Equalizer Section
+            PlaybackEqualizerSection(
+                isPlaying = isPlaying,
+                onOpenStudioConsole = onOpenEqualizer,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Privacy & Technical Guarantee Badge
             Card(

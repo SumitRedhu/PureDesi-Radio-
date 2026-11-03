@@ -21,24 +21,43 @@ object RadioBrowserApi {
         "https://at1.api.radio-browser.info"
     )
 
-    suspend fun getPopularIndianStations(limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
-        val endpoint = "/json/stations/search?countrycode=IN&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+    suspend fun getPopularStations(countryCode: String = "IN", limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
+        val code = countryCode.trim().uppercase(Locale.ROOT)
+        val endpoint = if (code.isNotBlank() && code != "ALL") {
+            "/json/stations/search?countrycode=$code&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        } else {
+            "/json/stations/search?limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        }
         fetchFromServers(endpoint)
     }
 
-    suspend fun searchIndianStations(query: String, limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
+    suspend fun getPopularIndianStations(limit: Int = 60): Result<List<Station>> = getPopularStations("IN", limit)
+
+    suspend fun searchStations(query: String, countryCode: String = "IN", limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
-            return@withContext getPopularIndianStations(limit)
+            return@withContext getPopularStations(countryCode, limit)
         }
         val encoded = URLEncoder.encode(trimmed, "UTF-8")
-        val endpoint = "/json/stations/search?countrycode=IN&name=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        val code = countryCode.trim().uppercase(Locale.ROOT)
+        val endpoint = if (code.isNotBlank() && code != "ALL") {
+            "/json/stations/search?countrycode=$code&name=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        } else {
+            "/json/stations/search?name=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        }
         fetchFromServers(endpoint)
     }
 
-    suspend fun searchByTagOrLanguage(tag: String, limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
+    suspend fun searchIndianStations(query: String, limit: Int = 60): Result<List<Station>> = searchStations(query, "IN", limit)
+
+    suspend fun searchByTagOrLanguage(tag: String, countryCode: String = "IN", limit: Int = 60): Result<List<Station>> = withContext(Dispatchers.IO) {
         val encoded = URLEncoder.encode(tag.trim().lowercase(Locale.ROOT), "UTF-8")
-        val endpoint = "/json/stations/search?countrycode=IN&tag=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        val code = countryCode.trim().uppercase(Locale.ROOT)
+        val endpoint = if (code.isNotBlank() && code != "ALL") {
+            "/json/stations/search?countrycode=$code&tag=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        } else {
+            "/json/stations/search?tag=$encoded&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
+        }
         fetchFromServers(endpoint)
     }
 
@@ -94,6 +113,8 @@ object RadioBrowserApi {
                 val bitrate = obj.optInt("bitrate", 0)
                 val codec = obj.optString("codec", "MP3").uppercase(Locale.ROOT)
                 val state = obj.optString("state", "").trim()
+                val country = obj.optString("country", "India").trim()
+                val countryCode = obj.optString("countrycode", "IN").trim()
                 val language = obj.optString("language", "Hindi")
                     .split(",")
                     .firstOrNull { it.isNotBlank() }
@@ -110,8 +131,18 @@ object RadioBrowserApi {
                     else -> "Live Webcast"
                 }
 
+                val regionLabel = when {
+                    state.isNotBlank() -> state
+                    country.isNotBlank() -> country
+                    else -> "Global"
+                }
+
                 val desc = buildString {
-                    if (state.isNotBlank()) append("$state, India • ")
+                    if (state.isNotBlank()) {
+                        append("$state, $country • ")
+                    } else if (country.isNotBlank()) {
+                        append("$country • ")
+                    }
                     if (tags.isNotBlank()) {
                         val previewTags = tags.split(",").take(3).joinToString(", ")
                         append(previewTags)
@@ -126,11 +157,13 @@ object RadioBrowserApi {
                         name = name,
                         streamUrl = rawUrl,
                         language = language,
-                        category = if (state.isNotBlank()) state else "Community",
+                        category = if (state.isNotBlank()) state else "Online",
                         frequency = freqLabel,
                         description = desc,
                         isFavorite = false,
-                        isCustom = true
+                        isCustom = true,
+                        stateOrRegion = regionLabel,
+                        country = country.ifBlank { "Global" }
                     )
                 )
             }

@@ -228,6 +228,14 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
 
         initializePlayer()
 
+        // Apply station-linked smart preset or restore user custom EQ
+        com.example.audio.EqualizerManager.applyStationProfile(
+            stationId = station.id,
+            stationName = station.name,
+            category = station.category,
+            language = station.language
+        )
+
         exoPlayer?.let { player ->
             try {
                 player.stop()

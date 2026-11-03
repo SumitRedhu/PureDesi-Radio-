@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
@@ -59,6 +60,7 @@ fun MiniPlayerBar(
     onTogglePlayPause: () -> Unit,
     onNextStation: () -> Unit,
     onExpandClick: () -> Unit,
+    onOpenZenMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val station = playbackState.currentStation ?: return
@@ -242,6 +244,21 @@ fun MiniPlayerBar(
                         contentDescription = "Next Station",
                         tint = TextSecondary,
                         modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Zen Mode Direct Shortcut
+                IconButton(
+                    onClick = onOpenZenMode,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .testTag("mini_zen_mode_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DarkMode,
+                        contentDescription = "OLED Zen Mode",
+                        tint = CyberCyan,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

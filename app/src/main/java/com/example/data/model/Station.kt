@@ -9,7 +9,9 @@ data class Station(
     val frequency: String,
     val description: String,
     val isFavorite: Boolean = false,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val stateOrRegion: String = "National",
+    val country: String = "India"
 )
 
 enum class PlaybackStatus {

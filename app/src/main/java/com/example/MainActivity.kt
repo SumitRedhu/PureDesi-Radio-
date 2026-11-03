@@ -97,6 +97,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun TarangApp(viewModel: RadioViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     // Request notification permission on Android 13+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -158,7 +160,8 @@ fun TarangApp(viewModel: RadioViewModel) {
                         playbackState = playbackState,
                         onTogglePlayPause = { viewModel.togglePlayPause() },
                         onNextStation = { viewModel.playNext() },
-                        onExpandClick = { isNowPlayingExpanded = true }
+                        onExpandClick = { isNowPlayingExpanded = true },
+                        onOpenZenMode = { isZenModeOpen = true }
                     )
                 }
 
@@ -224,7 +227,15 @@ fun TarangApp(viewModel: RadioViewModel) {
             when (currentTab) {
                 0 -> StationBrowserScreen(
                     viewModel = viewModel,
-                    onOpenAddStation = { isAddStationDialogOpen = true }
+                    onOpenAddStation = { isAddStationDialogOpen = true },
+                    onOpenZenMode = {
+                        if (playbackState.currentStation == null) {
+                            val stationToPlay = allStations.firstOrNull() ?: com.example.data.model.DefaultStations.STATIONS.first()
+                            viewModel.playStation(context, stationToPlay)
+                        }
+                        isZenModeOpen = true
+                    },
+                    onOpenEqualizer = { isEqualizerDialogOpen = true }
                 )
                 1 -> FavoritesScreen(
                     viewModel = viewModel,
@@ -281,9 +292,15 @@ fun TarangApp(viewModel: RadioViewModel) {
     }
 
     // Distraction-Free OLED Black Zen Mode Screen
-    if (isZenModeOpen && playbackState.currentStation != null) {
+    if (isZenModeOpen) {
+        val activeStation = playbackState.currentStation ?: allStations.firstOrNull() ?: com.example.data.model.DefaultStations.STATIONS.first()
+        LaunchedEffect(Unit) {
+            if (playbackState.currentStation == null) {
+                viewModel.playStation(context, activeStation)
+            }
+        }
         ZenModeScreen(
-            playbackState = playbackState,
+            playbackState = playbackState.copy(currentStation = playbackState.currentStation ?: activeStation),
             onTogglePlayPause = { viewModel.togglePlayPause() },
             onNextStation = { viewModel.playNext() },
             onPreviousStation = { viewModel.playPrevious() },
@@ -295,6 +312,8 @@ fun TarangApp(viewModel: RadioViewModel) {
     // Equalizer Dialog
     if (isEqualizerDialogOpen) {
         EqualizerDialog(
+            activeStation = playbackState.currentStation,
+            isPlaying = playbackState.status == PlaybackStatus.PLAYING,
             onDismiss = { isEqualizerDialogOpen = false }
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,12 +29,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableStateOf
+import com.example.ui.components.FilterBottomSheet
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,6 +107,8 @@ private val ONLINE_PRESET_TAGS = listOf(
 fun StationBrowserScreen(
     viewModel: RadioViewModel,
     onOpenAddStation: () -> Unit,
+    onOpenZenMode: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -109,6 +120,7 @@ fun StationBrowserScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
     val selectedLanguage by viewModel.selectedLanguage.collectAsStateWithLifecycle()
+    val selectedRegion by viewModel.selectedRegion.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
 
     // Online Directory State
@@ -116,10 +128,15 @@ fun StationBrowserScreen(
     val isOnlineLoading by viewModel.isOnlineLoading.collectAsStateWithLifecycle()
     val onlineError by viewModel.onlineError.collectAsStateWithLifecycle()
     val onlineQuery by viewModel.onlineQuery.collectAsStateWithLifecycle()
+    val selectedOnlineCountryCode by viewModel.selectedOnlineCountryCode.collectAsStateWithLifecycle()
     val savedOnlineIds by viewModel.savedOnlineIds.collectAsStateWithLifecycle()
 
     // Tab state: 0 = Curated & Saved, 1 = Explore 1000+ Online
     var currentTab by remember { mutableIntStateOf(0) }
+
+    // Filter Bottom Sheet State
+    var isFilterSheetOpen by remember { mutableStateOf(false) }
+    val filterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // Set of stream URLs already saved in local library
     val savedStreamUrls = remember(allStations) {
@@ -172,23 +189,73 @@ fun StationBrowserScreen(
                 )
             }
 
-            // Add Custom Stream Button
-            IconButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onOpenAddStation()
-                },
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(SlateElevated)
-                    .testTag("add_custom_station_header_button")
+            // Header Action Buttons: Zen Mode, Equalizer, Add Custom
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Custom Stream",
-                    tint = EmeraldAccent
-                )
+                // OLED Zen Mode Shortcut
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenZenMode()
+                    },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(SlateElevated)
+                        .border(1.dp, SlateCardBorder, CircleShape)
+                        .testTag("open_zen_mode_header_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DarkMode,
+                        contentDescription = "OLED Zen Mode",
+                        tint = CyberCyan,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                // Studio Equalizer Shortcut
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenEqualizer()
+                    },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(SlateElevated)
+                        .border(1.dp, SlateCardBorder, CircleShape)
+                        .testTag("open_equalizer_header_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = "Studio Equalizer",
+                        tint = EmeraldAccent,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                // Add Custom Stream Button
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenAddStation()
+                    },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(SlateElevated)
+                        .border(1.dp, SlateCardBorder, CircleShape)
+                        .testTag("add_custom_station_header_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Custom Stream",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         }
 
@@ -300,105 +367,150 @@ fun StationBrowserScreen(
                 )
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Category Filter Chips
+            // Compact Filter Trigger & Active Status Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DefaultStations.CATEGORIES.forEach { category ->
-                    val isSelected = selectedCategory == category
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.onCategorySelected(category)
-                        },
-                        label = { Text(category) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = SlateElevated,
-                            selectedContainerColor = EmeraldAccent,
-                            labelColor = TextSecondary,
-                            selectedLabelColor = SlateBlack
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = SlateCardBorder,
-                            selectedBorderColor = EmeraldAccent,
-                            enabled = true,
-                            selected = isSelected
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.testTag("category_chip_$category")
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Language Filter Chips
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DefaultStations.LANGUAGES.forEach { language ->
-                    val isSelected = selectedLanguage == language
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.onLanguageSelected(language)
-                        },
-                        label = { Text(language) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = SlateElevated.copy(alpha = 0.6f),
-                            selectedContainerColor = CyberCyan,
-                            labelColor = TextMuted,
-                            selectedLabelColor = SlateBlack
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = SlateCardBorder.copy(alpha = 0.5f),
-                            selectedBorderColor = CyberCyan,
-                            enabled = true,
-                            selected = isSelected
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.testTag("lang_chip_$language")
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Station Count Indicator
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${stations.size} CURATED & SAVED STATIONS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted,
-                    letterSpacing = 1.2.sp
-                )
-                if (searchQuery.isNotBlank() || selectedCategory != "All" || selectedLanguage != "All") {
+                val hasActiveFilter = selectedCategory != "All" || selectedLanguage != "All" || selectedRegion != "All"
+
+                // Filter Pill Button
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (hasActiveFilter) EmeraldAccent.copy(alpha = 0.18f) else SlateElevated)
+                        .border(
+                            1.dp,
+                            if (hasActiveFilter) EmeraldAccent else SlateCardBorder,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            isFilterSheetOpen = true
+                        }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                        .testTag("open_filter_sheet_button"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = "Filter Channels",
+                        tint = if (hasActiveFilter) EmeraldAccent else TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Filtered",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CyberCyan,
-                        fontWeight = FontWeight.Bold
+                        text = when {
+                            selectedRegion != "All" && selectedCategory != "All" -> "$selectedRegion • $selectedCategory"
+                            selectedRegion != "All" -> selectedRegion
+                            selectedCategory != "All" && selectedLanguage != "All" -> "$selectedCategory • $selectedLanguage"
+                            selectedCategory != "All" -> selectedCategory
+                            selectedLanguage != "All" -> selectedLanguage
+                            else -> "Filter & Regions"
+                        },
+                        color = if (hasActiveFilter) EmeraldAccent else TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = if (hasActiveFilter) FontWeight.Bold else FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = if (hasActiveFilter) EmeraldAccent else TextMuted,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
+
+                // Quick Reset Button when filtered
+                if (hasActiveFilter) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.onCategorySelected("All")
+                            viewModel.onLanguageSelected("All")
+                            viewModel.onRegionSelected("All")
+                        },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(SlateElevated)
+                            .border(1.dp, SlateCardBorder, CircleShape)
+                            .testTag("reset_filters_pill_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Reset Filters",
+                            tint = TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Station Count Badge
+                Text(
+                    text = "${stations.size} STATIONS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    letterSpacing = 1.sp
+                )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Horizontal Quick Region & Diaspora Bar
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(DefaultStations.REGION_FILTERS) { regionFilter ->
+                    val isSelected = (selectedRegion == regionFilter.displayName) ||
+                            (selectedRegion == "All" && regionFilter.id == "all")
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) EmeraldAccent else SlateElevated)
+                            .border(
+                                1.dp,
+                                if (isSelected) EmeraldAccent else SlateCardBorder,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (regionFilter.id == "all") {
+                                    viewModel.onRegionSelected("All")
+                                } else if (isSelected) {
+                                    viewModel.onRegionSelected("All")
+                                } else {
+                                    viewModel.onRegionSelected(regionFilter.displayName)
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                            .testTag("quick_region_${regionFilter.id}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = regionFilter.flag, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = regionFilter.displayName,
+                            color = if (isSelected) SlateBlack else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Station List or Empty State
             if (stations.isEmpty()) {
@@ -434,11 +546,12 @@ fun StationBrowserScreen(
                                 viewModel.onSearchQueryChanged("")
                                 viewModel.onCategorySelected("All")
                                 viewModel.onLanguageSelected("All")
+                                viewModel.onRegionSelected("All")
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = SlateElevated),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Reset Filters", color = EmeraldAccent)
+                            Text("Reset All Filters", color = EmeraldAccent)
                         }
                     }
                 }
@@ -503,6 +616,47 @@ fun StationBrowserScreen(
                     cursorColor = CyberCyan
                 )
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Global Online Country Directory Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DefaultStations.ONLINE_COUNTRIES.forEach { countryOption ->
+                    val isSelected = selectedOnlineCountryCode.equals(countryOption.code, ignoreCase = true)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) CyberCyan else SlateElevated)
+                            .border(
+                                1.dp,
+                                if (isSelected) CyberCyan else SlateCardBorder,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.onOnlineCountrySelected(countryOption.code)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                            .testTag("online_country_${countryOption.code}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = countryOption.flag, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = countryOption.name,
+                            color = if (isSelected) SlateBlack else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -697,5 +851,25 @@ fun StationBrowserScreen(
                 }
             }
         }
+    }
+
+    // Modal Filter Bottom Sheet
+    if (isFilterSheetOpen) {
+        FilterBottomSheet(
+            sheetState = filterSheetState,
+            allStations = allStations,
+            selectedCategory = selectedCategory,
+            selectedLanguage = selectedLanguage,
+            selectedRegion = selectedRegion,
+            onCategorySelected = { viewModel.onCategorySelected(it) },
+            onLanguageSelected = { viewModel.onLanguageSelected(it) },
+            onRegionSelected = { viewModel.onRegionSelected(it) },
+            onResetFilters = {
+                viewModel.onCategorySelected("All")
+                viewModel.onLanguageSelected("All")
+                viewModel.onRegionSelected("All")
+            },
+            onDismissRequest = { isFilterSheetOpen = false }
+        )
     }
 }
