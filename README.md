@@ -1,7 +1,7 @@
 # 📻 Pure Desi Radio (Tarang)
 
-> **Lightweight, zero-telemetry live Indian radio player built with Jetpack Compose & Android Media3.**
-> Listen to 60+ curated All India Radio (AIR) and regional stations, explore 1,000+ community broadcasts worldwide, adjust audio with a 5-band studio equalizer, and record live broadcasts straight to your storage.
+> **Lightweight, zero-telemetry live Indian & diaspora radio player built with Jetpack Compose & Android Media3.**
+> Listen to 45+ curated All India Radio (AIR), Bollywood, regional, devotional, and global diaspora stations, explore 1,000+ community broadcasts worldwide, shape audio with a 5-band hardware equalizer, and record live MP3/AAC streams locally.
 
 ---
 
@@ -22,139 +22,116 @@ You can install Pure Desi Radio directly on any Android device without the Googl
 
 | Release | Description | Direct Download |
 | :--- | :--- | :--- |
-| **Latest Release (Recommended)** | Stable build with 60 curated stations, 1,000+ online directory, studio EQ & large text support | [⬇️ **Download Pure-Desi-Radio.apk**](https://github.com/SumitRedhu/PureDesi-Radio-/releases/latest/download/Pure-Desi-Radio.apk) |
+| **Latest Release (Recommended)** | Minified release build with 45+ curated stations, 1,000+ online directory, Media3 lock-screen controls, studio EQ & Senior Mode | [⬇️ **Download Pure-Desi-Radio.apk**](https://github.com/SumitRedhu/PureDesi-Radio-/releases/latest/download/Pure-Desi-Radio.apk) |
 | **All Version Archive** | Browse all past builds, release notes, and changelogs | [📦 **View All Releases**](https://github.com/SumitRedhu/PureDesi-Radio-/releases) |
 | **Workflow Artifacts** | Direct APK download from the latest automated CI run | [⚡ **Download from GitHub Actions**](https://github.com/SumitRedhu/PureDesi-Radio-/actions) |
 
-> [!NOTE]
-> **First-time setup note**: On a brand new repository, GitHub shows a `404 Not Found` on `/releases` until the first release is published. As soon as you push code or run the workflow once, GitHub automatically publishes the release and the links above become active. You can also download the built APK at any time from [GitHub Actions](https://github.com/SumitRedhu/PureDesi-Radio-/actions) under the latest run's **Artifacts** section.
-
 ### 📲 How to Install the APK on Your Phone
-1. Tap the **[Download Latest APK](https://github.com/SumitRedhu/PureDesi-Radio-/releases/latest/download/Pure-Desi-Radio.apk)** button above on your Android phone (or download `Pure-Desi-Radio-APK.zip` from [Actions](https://github.com/SumitRedhu/PureDesi-Radio-/actions)).
-2. When the download finishes, tap the notification or open the file in your **Downloads** folder.
-3. If prompted by Android, allow **"Install unknown apps"** for your web browser or file manager.
-4. Tap **Install** and enjoy uninterrupted live radio!
+1. Tap **[Download Latest APK](https://github.com/SumitRedhu/PureDesi-Radio-/releases/latest/download/Pure-Desi-Radio.apk)** on your Android phone (or download `Pure-Desi-Radio-APK.zip` from [Actions](https://github.com/SumitRedhu/PureDesi-Radio-/actions)).
+2. Open the downloaded file from your notification shade or **Downloads** folder.
+3. If prompted, allow **"Install unknown apps"** for your browser or file manager.
+4. Tap **Install** and start listening immediately.
 
 ---
 
-## ✨ Features at a Glance
+## ✨ Features
 
-### 📡 60+ Curated High-Fidelity Stations
-- **All India Radio (AIR)**: AIR Vividh Bharati, AIR FM Gold, AIR FM Rainbow, AIR National, AIR Urdu Service.
-- **Regional Languages**: Hindi, Punjabi, Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Gujarati, and Urdu.
-- **Genres & Moods**: Bollywood Hits, 70s/80s Golden Retro, Sufi & Ghazals, Devotional Bhakti, Classical Carnatic & Hindustani, News & Sports.
-- **Verified Audio Streams**: Every station feed is continuously tested and verified for instant connection and playback resilience.
+### 📡 45+ Curated Indian & Diaspora Stations
+- **All India Radio (AIR)**: AIR Vividh Bharati, AIR FM Gold, AIR FM Rainbow, AIR National News 24x7, AIR Urdu Service, AIR Jalandhar, AIR Chennai, AIR Mumbai Asmita, AIR Kolkata, AIR Gujarati.
+- **Regional Languages**: Hindi, Punjabi, Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, and Gujarati.
+- **Genres & Diaspora**: Bollywood, Golden Retro legends (Kishore, Rafi, Lata, Mukesh, Asha, RD Burman), Devotional & Live Gurbani, Ghazals & Sufi, plus UK, USA/Canada, UAE, Australia, Pakistan, and Bangladesh diaspora broadcasts.
+- **Add Custom Streams**: Paste any `http://` or `https://` Icecast, Shoutcast, or HLS stream URL directly into your personal library.
 
 ### 🌐 1,000+ Online Radio Directory
-- Live connection to the decentralized Radio-Browser community network.
-- Filter by country (India, USA, UK, Canada, Australia, UAE, Singapore, and more).
-- Search by language, tag, state, or city name.
-- Save any online station into your personal **Library** with one tap.
+- Queries public [Radio-Browser](https://www.radio-browser.info/) HTTPS mirrors with automatic mirror failover.
+- Browse by country (India, UK, USA, UAE, Canada, Australia, Pakistan, Bangladesh, Nepal) or search by station name.
+- Save any online station to your personal **Library** with one tap.
+- Open HTTP + HTTPS stream playback so small independent and community radio stations can broadcast with minimal server setup.
 
-### 🎚️ 5-Band Studio Equalizer & Tone Controls
-- Real-time hardware audio processing with 5 adjustable frequency bands (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz).
-- Bass Boost & Treble tone enhancement sliders.
-- Studio presets: **Flat**, **Bass Boost**, **Vocal Booster**, **Classical**, **Rock**, **Pop**, and **Custom**.
-- Accessible directly from the top navigation bar or the active player sheet.
+### 🎚️ 5-Band Hardware Equalizer & Auto-Tuning
+- Hardware `android.media.audiofx.Equalizer` attached dynamically via ExoPlayer's `AnalyticsListener` audio session callbacks.
+- Presets: **Retro Golden Voice**, **Classical Raga**, **Bass Booster**, **Devotional Warmth**, **Flat / Natural**, and **Custom**, with optional per-station memory.
 
 ### 🔴 Live Broadcast Recorder
-- Capture live radio moments straight into `.mp3`/`.aac` audio files.
-- Dedicated **Recordings** library with built-in playback, elapsed timer, file size tracker, and one-tap share/delete controls.
-- Works offline—listen back to recorded broadcasts without an active internet connection.
+- Captures progressive live audio streams (`.mp3` / `.aac`) onto local app storage on an independent background IO scope so navigating away doesn't interrupt recording.
+- Automatically saves partial/completed recordings if a broadcast disconnects unexpectedly; explicitly guards against unsupported HLS (`.m3u8`/`.m3u`) streams.
+- Play back, share, or delete saved recordings offline from the **Library** tab.
 
-### 🌙 OLED Zen Mode & Smart Timers
-- **Pure Black Interface**: Ultra-low battery consumption designed for night listening on OLED/AMOLED screens.
-- **Sleep Timer**: Automatically fades and stops audio after 15, 30, 45, 60, 90, or 120 minutes.
-- **Radio Alarm**: Wake up to your favorite live station with configurable gentle volume ramp-up.
+### 🌙 OLED Zen Mode, Sleep Timer & Reboot-Safe Radio Alarm
+- **OLED Zen Mode**: Pure-black distraction-free player for night listening.
+- **Sleep Timer**: Smooth 5-second audio fade-out before pausing.
+- **Radio Alarm**: Checks Android 12+ exact-alarm permission safely with graceful fallback, prompts with a quick **Allow** settings shortcut when disabled, and automatically re-arms saved alarms after device reboots via `BootReceiver`.
 
-### 🔠 Accessibility & Adaptive Screen Support
-- Fully optimized for devices with **maximum system font scaling**.
-- Nested-weight scrollable layout ensures search and filter buttons remain pinned at the top while channels take full flexible height.
-- Works across phones, foldables, and tablets with edge-to-edge Material 3 styling.
+### 🔠 Senior Mode & Adaptive Layouts
+- Respects Android system font scaling up to **200%** plus an optional persisted **Senior Mode** (`Aa`) toggle with high-contrast surfaces, 2-line station titles, and `54dp` touch targets.
+- Collapsible search and filter header scrolls out of the way while browsing stations, with a quick jump-to-search icon in the slim top bar.
+- Responsive layouts across compact phones (`320dp`), landscape displays, foldables, and tablets (adaptive multi-column grid + side `NavigationRail`).
 
 ---
 
 ## 🛠️ Tech Stack & Architecture
 
-Pure Desi Radio is built following modern Android Clean Architecture and MVVM patterns:
+Pure Desi Radio follows MVVM architecture with unidirectional `StateFlow` state:
 
-- **UI Framework**: [Jetpack Compose](https://developer.android.com/jetpack/compose) with Material Design 3 (M3).
-- **Audio Engine**: [AndroidX Media3 ExoPlayer](https://developer.android.com/media/media3) supporting HLS (`.m3u8`), AAC, MP3, and Icecast metadata.
-- **Local Persistence**: [Android Room Database](https://developer.android.com/training/data-storage/room) with SQLite for favorites, recent stations, custom channels, and recordings.
-- **Networking**: [Retrofit 2](https://square.github.io/retrofit/) & [Moshi](https://github.com/square/moshi) for decentralized radio directory querying.
-- **Concurrency**: Kotlin Coroutines & reactive `StateFlow`.
-- **System Integration**: Background MediaSession service, lock-screen notifications, audio focus ducking, and home screen app widgets.
+- **UI**: [Jetpack Compose](https://developer.android.com/jetpack/compose) + Material Design 3 (M3).
+- **Playback & Media Controls**: [AndroidX Media3](https://developer.android.com/media/media3) (`ExoPlayer`, `media3-exoplayer-hls`, `MediaSessionService` + `ForwardingPlayer` for lock-screen, Bluetooth, and system notification controls).
+- **Local Storage**: [Room](https://developer.android.com/training/data-storage/room) (stations, favorites, recents, recordings) + [Preferences DataStore](https://developer.android.com/topic/libraries/architecture/datastore) (Senior Mode).
+- **Networking**: Standard Java `HttpURLConnection` + `org.json` directly against Radio-Browser HTTPS mirrors (no bloated networking or telemetry SDKs).
+- **Build Optimization**: Release APKs ship with R8 code minification and resource shrinking enabled (`com.puredesi.radio`).
 
 ---
 
-## 🚀 How Releases Work (Automated via GitHub Actions)
+## 🔐 Release Signing (CI)
 
-The repository includes a fully automated GitHub Actions pipeline (`.github/workflows/build-apk.yml`) that builds, signs, and releases APKs automatically:
+The automated GitHub Actions workflow (`.github/workflows/build-apk.yml`) runs unit & Robolectric UI tests on every pull request and push, builds a minified release APK (`assembleRelease`), and publishes GitHub Releases only on pushes to `main`/`master` or `v*` tags.
 
-### 1. Automatic Release on Push
-Whenever you push changes to `main` (or click **Run workflow** in the GitHub Actions tab), GitHub Actions will:
-1. Extract the current app version from `app/build.gradle.kts` (e.g. `v1.2.0`).
-2. Build and sign `Pure-Desi-Radio.apk`.
-3. Create or update the GitHub Release for that version.
-4. Make the APK immediately downloadable from the **[Download Latest APK](https://github.com/SumitRedhu/PureDesi-Radio-/releases/latest/download/Pure-Desi-Radio.apk)** link.
+**Zero secrets are required to build**: if no signing secrets are set, CI automatically generates a temporary fallback keystore so every build succeeds.
 
-### 2. Versioned Releases with Git Tags
-To create a distinct, permanent release for a new version (e.g. `v1.3.0`):
-```bash
-# 1. Update versionName in app/build.gradle.kts to "1.3.0"
-git add .
-git commit -m "feat: Add new stations and equalizer presets"
+To sign official release APKs with your own permanent upload key (recommended before distributing updates so Android can upgrade in-place), add these repository secrets under **Settings → Secrets and variables → Actions**:
 
-# 2. Tag the release
-git tag v1.3.0
-
-# 3. Push code and tag to GitHub
-git push origin main --tags
-```
-
-> [!TIP]
-> **Enable Workflow Permissions**: In your GitHub repository, make sure the workflow has permission to publish releases:
-> Go to **Settings** > **Actions** > **General** > scroll down to **Workflow permissions** > select **"Read and write permissions"** > click **Save**.
+| Secret | Description |
+| :--- | :--- |
+| `KEYSTORE_BASE64` | Base64-encoded contents of your `.jks` upload keystore (alias `upload`) |
+| `KEYSTORE_STORE_PASSWORD` | Keystore password |
+| `KEYSTORE_KEY_PASSWORD` | Key password |
+| `KEYSTORE_KEY_ALIAS` | Optional key alias (default `upload`) |
 
 ---
 
 ## 💻 Building from Source
 
-To compile the application locally:
-
 ### Prerequisites
 - JDK 17 or higher
-- Android SDK (API 36, Build-Tools 36.0.0)
+- Android SDK (API 36)
 
-### Steps
+### Commands
 ```bash
-# Clone the repository
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+# Run unit and Robolectric Compose UI tests
+./gradlew testDebugUnitTest
 
 # Build debug APK
 ./gradlew assembleDebug
 
-# Run unit and Robolectric tests
-./gradlew testDebugUnitTest
+# Build minified release APK
+./gradlew assembleRelease
 ```
-
-The output APK will be generated at:
-`app/build/outputs/apk/debug/app-debug.apk`
 
 ---
 
 ## 🔒 Privacy & Permissions
 
-- **Zero Telemetry**: No third-party analytics SDKs, tracking pixels, or advertising frameworks.
+- **Zero Telemetry**: No Firebase, no analytics SDKs, no ads, and no tracking.
 - **Direct Streaming**: Audio streams directly from the broadcaster to your device.
-- **Minimal Permissions**:
-  - `INTERNET`: Required to stream audio feeds.
-  - `POST_NOTIFICATIONS`: Required for background media playback controls on Android 13+.
-  - `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: Required to keep audio playing when screen is turned off.
-  - `RECORD_AUDIO` / `MODIFY_AUDIO_SETTINGS`: Required strictly for the studio equalizer and broadcast recorder.
+- **Permissions**:
+  - `INTERNET` / `ACCESS_NETWORK_STATE`: Live audio streaming and network reconnect detection.
+  - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: Uninterrupted background playback with Media3 notification controls.
+  - `POST_NOTIFICATIONS`: Media playback notifications on Android 13+.
+  - `WAKE_LOCK` / `VIBRATE`: Reliable background playback and tactile feedback.
+  - `SCHEDULE_EXACT_ALARM` / `RECEIVE_BOOT_COMPLETED`: Wake-up radio alarm scheduling and automatic restoration after reboot.
+  - `MODIFY_AUDIO_SETTINGS`: Hardware 5-band studio equalizer.
 
 ---
 
 ## 📄 License
-This project is open-source under the Apache License 2.0.
+
+This project is open-source under the [Apache License 2.0](LICENSE).

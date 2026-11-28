@@ -1,57 +1,54 @@
 package com.example.service
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
-import android.os.Build
-import android.os.IBinder
 import android.util.Log
-import androidx.core.app.NotificationCompat
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
 import com.example.MainActivity
-import com.example.R
 import com.example.data.model.PlaybackStatus
 import com.example.data.model.Station
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Player.Listener {
+@OptIn(UnstableApi::class)
+class RadioPlaybackService : MediaSessionService(), RadioPlayerManager.ServiceCommands, Player.Listener {
 
     companion object {
         const val TAG = "RadioPlaybackService"
-        const val CHANNEL_ID = "tarang_radio_playback_channel"
-        const val NOTIFICATION_ID = 101
 
-        const val ACTION_PLAY = "com.example.tarang.ACTION_PLAY"
-        const val ACTION_PAUSE = "com.example.tarang.ACTION_PAUSE"
-        const val ACTION_STOP = "com.example.tarang.ACTION_STOP"
-        const val ACTION_NEXT = "com.example.tarang.ACTION_NEXT"
-        const val ACTION_PREV = "com.example.tarang.ACTION_PREV"
-        const val ACTION_PLAY_STATION = "com.example.tarang.ACTION_PLAY_STATION"
+        const val ACTION_PLAY = "com.puredesi.radio.ACTION_PLAY"
+        const val ACTION_PAUSE = "com.puredesi.radio.ACTION_PAUSE"
+        const val ACTION_STOP = "com.puredesi.radio.ACTION_STOP"
+        const val ACTION_NEXT = "com.puredesi.radio.ACTION_NEXT"
+        const val ACTION_PREV = "com.puredesi.radio.ACTION_PREV"
+        const val ACTION_PLAY_STATION = "com.puredesi.radio.ACTION_PLAY_STATION"
 
         const val EXTRA_STATION_ID = "extra_station_id"
         const val EXTRA_STATION_NAME = "extra_station_name"
@@ -63,6 +60,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     }
 
     private var exoPlayer: ExoPlayer? = null
+    private var mediaSession: MediaSession? = null
     private var currentStation: Station? = null
     private var currentTrackTitle: String? = null
 
@@ -74,23 +72,77 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var sleepTimerJob: Job? = null
     private var currentRemainingSeconds = 0
 
-    override fun onCreate() {
-        super.onCreate()
-        createNotificationChannel()
-
-        try {
-            startServiceAsForeground(buildInitialNotification())
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start initial foreground notification", e)
+    private inner class StationForwardingPlayer(player: Player) : ForwardingPlayer(player) {
+        override fun getAvailableCommands(): Player.Commands {
+            return super.getAvailableCommands()
+                .buildUpon()
+                .addAll(
+                    Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+                )
+                .build()
         }
 
-        initializePlayer()
+        override fun isCommandAvailable(command: Int): Boolean {
+            return when (command) {
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
+                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> true
+                else -> super.isCommandAvailable(command)
+            }
+        }
+
+        override fun seekToNext() {
+            RadioPlayerManager.playNext()
+        }
+
+        override fun seekToNextMediaItem() {
+            RadioPlayerManager.playNext()
+        }
+
+        override fun seekToPrevious() {
+            RadioPlayerManager.playPrevious()
+        }
+
+        override fun seekToPreviousMediaItem() {
+            RadioPlayerManager.playPrevious()
+        }
+    }
+
+    private val analyticsListener = object : AnalyticsListener {
+        override fun onAudioSessionIdChanged(
+            eventTime: AnalyticsListener.EventTime,
+            audioSessionId: Int
+        ) {
+            if (audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId != 0) {
+                com.example.audio.EqualizerManager.attachAudioSession(audioSessionId)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        initializePlayerAndSession()
         setupNetworkMonitoring()
         RadioPlayerManager.serviceListener = this
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        return mediaSession
+    }
+
+    override fun onUpdateNotification(
+        session: MediaSession,
+        startInForegroundRequired: Boolean
+    ) {
+        super.onUpdateNotification(session, true)
     }
 
     private fun setupNetworkMonitoring() {
@@ -121,7 +173,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         }
     }
 
-    private fun initializePlayer() {
+    private fun initializePlayerAndSession() {
         if (exoPlayer != null) return
 
         try {
@@ -148,7 +200,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 .setUsage(C.USAGE_MEDIA)
                 .build()
 
-            exoPlayer = ExoPlayer.Builder(applicationContext)
+            val player = ExoPlayer.Builder(applicationContext)
                 .setMediaSourceFactory(mediaSourceFactory)
                 .setLoadControl(fastLoadControl)
                 .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
@@ -157,10 +209,27 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 .build()
                 .apply {
                     addListener(this@RadioPlaybackService)
-                    com.example.audio.EqualizerManager.attachAudioSession(audioSessionId)
+                    addAnalyticsListener(analyticsListener)
                 }
+
+            exoPlayer = player
+
+            val openAppIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val sessionActivityPendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val forwardingPlayer = StationForwardingPlayer(player)
+            mediaSession = MediaSession.Builder(this, forwardingPlayer)
+                .setSessionActivity(sessionActivityPendingIntent)
+                .build()
         } catch (e: Exception) {
-            Log.e(TAG, "Error initializing ExoPlayer", e)
+            Log.e(TAG, "Error initializing ExoPlayer and MediaSession", e)
         }
     }
 
@@ -170,7 +239,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 val streamUrl = intent.getStringExtra(EXTRA_STREAM_URL)
                 val stationId = intent.getStringExtra(EXTRA_STATION_ID)
                 val name = intent.getStringExtra(EXTRA_STATION_NAME) ?: "Radio Station"
-                val language = intent.getStringExtra(EXTRA_LANGUAGE) ?: "Hindi"
+                val language = intent.getStringExtra(EXTRA_LANGUAGE) ?: "Unknown"
                 val category = intent.getStringExtra(EXTRA_CATEGORY) ?: "Radio"
                 val frequency = intent.getStringExtra(EXTRA_FREQUENCY) ?: "Live"
                 val description = intent.getStringExtra(EXTRA_DESCRIPTION) ?: ""
@@ -194,25 +263,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
             ACTION_NEXT -> RadioPlayerManager.playNext()
             ACTION_PREV -> RadioPlayerManager.playPrevious()
         }
-        return START_NOT_STICKY
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Pure Desi Radio Playback",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Shows live radio streaming playback controls"
-                setShowBadge(false)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
-        }
+        return super.onStartCommand(intent, flags, startId)
     }
 
     override fun play(station: Station) {
@@ -223,10 +274,9 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         currentTrackTitle = null
         RadioPlayerManager.updateCurrentStation(station)
         RadioPlayerManager.updateStatus(PlaybackStatus.BUFFERING)
+        updateWidgets()
 
-        updateNotification(station, PlaybackStatus.BUFFERING)
-
-        initializePlayer()
+        initializePlayerAndSession()
 
         // Apply station-linked smart preset or restore user custom EQ
         com.example.audio.EqualizerManager.applyStationProfile(
@@ -241,9 +291,20 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 player.stop()
                 player.clearMediaItems()
 
+                val subtitle = listOf(station.language, station.category)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+
+                val metadata = MediaMetadata.Builder()
+                    .setTitle(station.name)
+                    .setArtist(subtitle.ifBlank { "Pure Desi Radio" })
+                    .setStation(station.name)
+                    .build()
+
                 val mediaItemBuilder = MediaItem.Builder()
                     .setUri(Uri.parse(station.streamUrl))
                     .setMediaId(station.id)
+                    .setMediaMetadata(metadata)
 
                 if (station.streamUrl.contains(".m3u8", ignoreCase = true)) {
                     mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
@@ -258,7 +319,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                     PlaybackStatus.ERROR,
                     e.localizedMessage ?: "Failed to open stream"
                 )
-                updateNotification(station, PlaybackStatus.ERROR)
+                updateWidgets()
             }
         }
     }
@@ -268,7 +329,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         reconnectJob?.cancel()
         exoPlayer?.playWhenReady = false
         RadioPlayerManager.updateStatus(PlaybackStatus.PAUSED)
-        currentStation?.let { updateNotification(it, PlaybackStatus.PAUSED) }
+        updateWidgets()
     }
 
     override fun resume() {
@@ -295,33 +356,39 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
             exoPlayer?.clearMediaItems()
         } catch (_: Exception) {}
         RadioPlayerManager.updateStatus(PlaybackStatus.IDLE)
+        updateWidgets()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
+    private fun updateWidgets() {
+        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
+    }
+
     private fun updatePlayerStatus() {
         val player = exoPlayer ?: return
-        val station = currentStation ?: return
+        if (currentStation == null) return
 
         when (player.playbackState) {
             Player.STATE_BUFFERING -> {
                 RadioPlayerManager.updateStatus(PlaybackStatus.BUFFERING)
-                updateNotification(station, PlaybackStatus.BUFFERING)
+                updateWidgets()
             }
             Player.STATE_READY -> {
                 reconnectAttempts = 0
                 reconnectJob?.cancel()
                 val status = if (player.playWhenReady) PlaybackStatus.PLAYING else PlaybackStatus.PAUSED
                 RadioPlayerManager.updateStatus(status)
-                updateNotification(station, status)
+                updateWidgets()
             }
             Player.STATE_ENDED -> {
                 RadioPlayerManager.updateStatus(PlaybackStatus.PAUSED)
-                updateNotification(station, PlaybackStatus.PAUSED)
+                updateWidgets()
             }
             Player.STATE_IDLE -> {
                 if (RadioPlayerManager.playbackState.value.status != PlaybackStatus.ERROR) {
                     RadioPlayerManager.updateStatus(PlaybackStatus.IDLE)
+                    updateWidgets()
                 }
             }
         }
@@ -337,15 +404,15 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        val station = currentStation ?: return
+        if (currentStation == null) return
         if (isPlaying) {
             reconnectAttempts = 0
             reconnectJob?.cancel()
             RadioPlayerManager.updateStatus(PlaybackStatus.PLAYING)
-            updateNotification(station, PlaybackStatus.PLAYING)
+            updateWidgets()
         } else if (exoPlayer?.playbackState == Player.STATE_READY && exoPlayer?.playWhenReady == false) {
             RadioPlayerManager.updateStatus(PlaybackStatus.PAUSED)
-            updateNotification(station, PlaybackStatus.PAUSED)
+            updateWidgets()
         }
     }
 
@@ -366,7 +433,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
             Log.w(TAG, reconnectMsg)
 
             RadioPlayerManager.updateStatus(PlaybackStatus.BUFFERING, reconnectMsg)
-            updateNotification(station, PlaybackStatus.BUFFERING)
+            updateWidgets()
 
             reconnectJob?.cancel()
             reconnectJob = serviceScope.launch {
@@ -384,7 +451,7 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 "Connection lost after multiple retries. Tap to reconnect."
             }
             RadioPlayerManager.updateStatus(PlaybackStatus.ERROR, errorMsg)
-            updateNotification(station, PlaybackStatus.ERROR)
+            updateWidgets()
         }
     }
 
@@ -398,12 +465,10 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
             !artist.isNullOrBlank() -> artist
             else -> null
         }
-        if (!fullTrack.isNullOrBlank()) {
+        if (!fullTrack.isNullOrBlank() && fullTrack != currentStation?.name) {
             currentTrackTitle = fullTrack
             RadioPlayerManager.updateTrackMetadata(fullTrack)
-            currentStation?.let {
-                updateNotification(it, RadioPlayerManager.playbackState.value.status)
-            }
+            updateWidgets()
         }
     }
 
@@ -448,121 +513,6 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         exoPlayer?.volume = 1.0f
     }
 
-    private fun startServiceAsForeground(notification: Notification) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, notification)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error starting foreground service", e)
-        }
-    }
-
-    private fun updateNotification(station: Station, status: PlaybackStatus) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        try {
-            manager?.notify(NOTIFICATION_ID, buildNotification(station, status))
-        } catch (e: Exception) {
-            Log.e(TAG, "Error notifying notification update", e)
-        }
-        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
-    }
-
-    private fun buildInitialNotification(): Notification {
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_radio)
-            .setContentTitle("Pure Desi Radio")
-            .setContentText("Ready to stream live Indian radio")
-            .setContentIntent(contentPendingIntent)
-            .setOngoing(false)
-            .setOnlyAlertOnce(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
-    }
-
-    private fun buildNotification(station: Station, status: PlaybackStatus): Notification {
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val prevIntent = Intent(this, RadioPlaybackService::class.java).apply { action = ACTION_PREV }
-        val prevPending = PendingIntent.getService(
-            this, 1, prevIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val isPlaying = status == PlaybackStatus.PLAYING
-        val playPauseAction = if (isPlaying) ACTION_PAUSE else ACTION_PLAY
-        val playPauseIntent = Intent(this, RadioPlaybackService::class.java).apply { action = playPauseAction }
-        val playPausePending = PendingIntent.getService(
-            this, 2, playPauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val nextIntent = Intent(this, RadioPlaybackService::class.java).apply { action = ACTION_NEXT }
-        val nextPending = PendingIntent.getService(
-            this, 3, nextIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val stopIntent = Intent(this, RadioPlaybackService::class.java).apply { action = ACTION_STOP }
-        val stopPending = PendingIntent.getService(
-            this, 4, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val statusText = when (status) {
-            PlaybackStatus.PLAYING -> "● LIVE"
-            PlaybackStatus.BUFFERING -> "Buffering..."
-            PlaybackStatus.PAUSED -> "Paused"
-            PlaybackStatus.ERROR -> "Stream Error"
-            PlaybackStatus.IDLE -> "Idle"
-        }
-
-        val contentText = if (!currentTrackTitle.isNullOrBlank()) {
-            "♪ $currentTrackTitle"
-        } else {
-            "${station.language} • ${station.frequency} [$statusText]"
-        }
-
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_radio)
-            .setContentTitle(station.name)
-            .setContentText(contentText)
-            .setSubText(station.category)
-            .setContentIntent(contentPendingIntent)
-            .setOngoing(isPlaying || status == PlaybackStatus.BUFFERING)
-            .setOnlyAlertOnce(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(android.R.drawable.ic_media_previous, "Previous", prevPending)
-            .addAction(
-                if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (isPlaying) "Pause" else "Play",
-                playPausePending
-            )
-            .addAction(android.R.drawable.ic_media_next, "Next", nextPending)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopPending)
-            .build()
-    }
-
     override fun onDestroy() {
         RadioPlayerManager.serviceListener = null
         reconnectJob?.cancel()
@@ -572,11 +522,16 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
         sleepTimerJob?.cancel()
         com.example.audio.EqualizerManager.release()
         try {
+            mediaSession?.release()
+        } catch (_: Exception) {}
+        mediaSession = null
+        try {
+            exoPlayer?.removeAnalyticsListener(analyticsListener)
             exoPlayer?.removeListener(this)
             exoPlayer?.release()
         } catch (_: Exception) {}
         exoPlayer = null
-        com.example.widget.RadioAppWidgetProvider.updateAllWidgets(applicationContext)
+        updateWidgets()
         super.onDestroy()
     }
 }

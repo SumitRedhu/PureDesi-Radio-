@@ -7,14 +7,18 @@ on:
       - main
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - master
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Build APK
+    name: Build & Test APK
     runs-on: ubuntu-latest
 
     steps:
@@ -35,8 +39,13 @@ jobs:
           fi
 
       - name: Prepare Keystore and Build Environment
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEYSTORE_KEY_ALIAS }}
         run: |
-          # 1. Restore debug.keystore from debug.keystore.base64 or generate fallback
+          # 1. Restore debug.keystore from debug.keystore.base64 or generate fallback (for debug/tests)
           if [ ! -f "debug.keystore" ]; then
             if [ -f "debug.keystore.base64" ]; then
               echo "Restoring debug.keystore from debug.keystore.base64..."
@@ -52,28 +61,58 @@ jobs:
             cp .env.example .env
           fi
 
-          # 3. Supply minimal google-services.json if missing to satisfy Google Services plugin
-          if [ ! -f "app/google-services.json" ]; then
-            echo '{"project_info":{"project_number":"0","project_id":"puredesi-radio","storage_bucket":""},"client":[{"client_info":{"mobilesdk_app_id":"1:0:android:0","android_client_info":{"package_name":"com.aistudio.tarangradio.qkzmlp"}},"oauth_client":[],"api_key":[{"current_key":""}],"services":{}}],"configuration_version":"1"}' > app/google-services.json
+          # 3. Configure release signing from optional repository secrets, falling back cleanly if unset
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_PW" ]; then
+            echo "Configuring release signing from repository secrets..."
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/upload-release-key.jks"
+            echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/upload-release-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$STORE_PW" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PW" >> "$GITHUB_ENV"
+            if [ -n "$KEY_ALIAS_SECRET" ]; then
+              echo "KEY_ALIAS=$KEY_ALIAS_SECRET" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "No signing secrets found; generating fallback release keystore (alias: upload)."
+            keytool -genkeypair -v \
+              -keystore "$GITHUB_WORKSPACE/fallback-release.jks" \
+              -alias upload \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Pure Desi Radio CI,O=PureDesi,C=IN"
+            echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/fallback-release.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=upload" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Debug APK
+      - name: Run Unit Tests
         run: |
           if [ -f "./gradlew" ]; then
-            ./gradlew assembleDebug -Djava.awt.headless=true --stacktrace
+            ./gradlew testDebugUnitTest -Djava.awt.headless=true --stacktrace
           else
-            gradle assembleDebug -Djava.awt.headless=true --stacktrace
+            gradle testDebugUnitTest -Djava.awt.headless=true --stacktrace
+          fi
+
+      - name: Build Release APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleRelease -Djava.awt.headless=true --stacktrace
+          else
+            gradle assembleRelease -Djava.awt.headless=true --stacktrace
           fi
 
       - name: Locate and Rename APK
         run: |
           mkdir -p release-output
-          APK_FILE=$(find app/build/outputs/apk/debug/ -name "*.apk" 2>/dev/null | head -n 1)
+          APK_FILE=$(find app/build/outputs/apk/release/ -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            APK_FILE=$(find app/build/outputs/apk/debug/ -name "*.apk" 2>/dev/null | head -n 1)
+          fi
           if [ -z "$APK_FILE" ]; then
             APK_FILE=$(find .build-outputs/ -name "*.apk" 2>/dev/null | head -n 1)
           fi
           if [ -z "$APK_FILE" ]; then
-            APK_FILE=$(find . -name "*debug*.apk" 2>/dev/null | head -n 1)
+            APK_FILE=$(find . -name "*.apk" -not -path "./release-output/*" -not -path "./.git/*" 2>/dev/null | head -n 1)
           fi
           echo "Found APK at: $APK_FILE"
           if [ -n "$APK_FILE" ] && [ -f "$APK_FILE" ]; then
@@ -89,6 +128,23 @@ jobs:
           name: Pure-Desi-Radio-APK
           path: release-output/Pure-Desi-Radio.apk
           retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
+
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Pure-Desi-Radio-APK
+          path: release-output
 
       - name: Extract App Version
         id: get_version

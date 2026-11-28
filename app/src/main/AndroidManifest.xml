@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -44,9 +45,9 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.example.tarang.ACTION_WIDGET_PLAY_PAUSE" />
-                <action android:name="com.example.tarang.ACTION_WIDGET_NEXT" />
-                <action android:name="com.example.tarang.ACTION_WIDGET_PREV" />
+                <action android:name="com.puredesi.radio.ACTION_WIDGET_PLAY_PAUSE" />
+                <action android:name="com.puredesi.radio.ACTION_WIDGET_NEXT" />
+                <action android:name="com.puredesi.radio.ACTION_WIDGET_PREV" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -56,6 +57,15 @@
         <receiver
             android:name=".alarm.RadioAlarmReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".alarm.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

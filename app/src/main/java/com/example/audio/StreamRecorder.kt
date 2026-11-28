@@ -7,12 +7,16 @@ import com.example.data.model.Recording
 import com.example.data.model.Station
 import com.example.data.repository.RadioRepository
 import com.example.service.RadioPlayerManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -22,6 +26,9 @@ import java.util.UUID
 
 object StreamRecorder {
     private const val TAG = "StreamRecorder"
+    private val HLS_REGEX = Regex("\\.m3u8?($|\\?|#)", RegexOption.IGNORE_CASE)
+
+    private val recorderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var recordingJob: Job? = null
     private var tickerJob: Job? = null
@@ -34,6 +41,9 @@ object StreamRecorder {
     private var appContext: Context? = null
     private var repository: RadioRepository? = null
 
+    @Volatile
+    private var stopRequested = false
+
     val isRecording: Boolean
         get() = recordingJob?.isActive == true
 
@@ -42,9 +52,14 @@ object StreamRecorder {
         repository = radioRepository
     }
 
+    fun isHlsStream(url: String): Boolean {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return false
+        return HLS_REGEX.containsMatchIn(trimmed)
+    }
+
     fun startRecording(
         station: Station,
-        coroutineScope: CoroutineScope,
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
@@ -53,11 +68,17 @@ object StreamRecorder {
             return
         }
 
+        if (isHlsStream(station.streamUrl)) {
+            onError("Recording is not supported for HLS streams")
+            return
+        }
+
         val context = appContext ?: run {
             onError("Recorder not initialized")
             return
         }
 
+        stopRequested = false
         activeStation = station
         recordStartTime = System.currentTimeMillis()
 
@@ -77,7 +98,7 @@ object StreamRecorder {
         RadioPlayerManager.updateRecordingState(isRecording = true, durationSeconds = 0)
         onSuccess()
 
-        tickerJob = coroutineScope.launch {
+        tickerJob = recorderScope.launch {
             var seconds = 0
             while (isActive) {
                 delay(1000)
@@ -86,7 +107,7 @@ object StreamRecorder {
             }
         }
 
-        recordingJob = coroutineScope.launch(Dispatchers.IO) {
+        recordingJob = recorderScope.launch {
             var inputStream: InputStream? = null
             var outputStream: FileOutputStream? = null
             try {
@@ -94,7 +115,7 @@ object StreamRecorder {
                 val connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12000
                     readTimeout = 15000
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) TarangRadio/1.0")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) PureDesiRadio/1.2")
                     setRequestProperty("Accept", "*/*")
                     instanceFollowRedirects = true
                 }
@@ -117,7 +138,7 @@ object StreamRecorder {
                 }
                 outputStream.flush()
             } catch (e: Exception) {
-                if (e !is java.util.concurrent.CancellationException) {
+                if (e !is CancellationException) {
                     Log.e(TAG, "Error recording stream", e)
                 }
             } finally {
@@ -125,27 +146,35 @@ object StreamRecorder {
                     outputStream?.flush()
                     outputStream?.close()
                 } catch (_: Exception) {}
+                currentOutputStream = null
                 try {
                     inputStream?.close()
                 } catch (_: Exception) {}
                 try {
                     currentConnection?.disconnect()
                 } catch (_: Exception) {}
+                currentConnection = null
+
+                if (!stopRequested) {
+                    withContext(NonCancellable) {
+                        tickerJob?.cancel()
+                        tickerJob = null
+                        persistCompletedRecording()
+                    }
+                }
             }
         }
     }
 
     suspend fun stopRecording(): Recording? {
+        stopRequested = true
+
         tickerJob?.cancel()
         tickerJob = null
 
-        recordingJob?.cancel()
+        val activeJob = recordingJob
         recordingJob = null
-
-        val station = activeStation
-        val file = currentFile
-        val elapsedMillis = System.currentTimeMillis() - recordStartTime
-        val durationSec = (elapsedMillis / 1000).coerceAtLeast(1)
+        activeJob?.cancel()
 
         try {
             currentOutputStream?.flush()
@@ -157,6 +186,18 @@ object StreamRecorder {
             currentConnection?.disconnect()
         } catch (_: Exception) {}
         currentConnection = null
+
+        return persistCompletedRecording()
+    }
+
+    private suspend fun persistCompletedRecording(): Recording? {
+        val station = activeStation
+        val file = currentFile
+        activeStation = null
+        currentFile = null
+
+        val elapsedMillis = System.currentTimeMillis() - recordStartTime
+        val durationSec = (elapsedMillis / 1000).coerceAtLeast(1)
 
         RadioPlayerManager.updateRecordingState(isRecording = false, durationSeconds = 0)
 
@@ -170,13 +211,9 @@ object StreamRecorder {
                 fileSizeBytes = file.length()
             )
             repository?.saveRecording(recording)
-            activeStation = null
-            currentFile = null
             recording
         } else {
             file?.delete()
-            activeStation = null
-            currentFile = null
             null
         }
     }

@@ -97,7 +97,7 @@ object RadioBrowserApi {
         return Result.failure(lastException ?: Exception("Could not reach any Radio-Browser directory mirror."))
     }
 
-    private fun parseStationsJson(jsonString: String): List<Station> {
+    internal fun parseStationsJson(jsonString: String): List<Station> {
         val stationList = mutableListOf<Station>()
         try {
             val array = JSONArray(jsonString)
@@ -113,14 +113,13 @@ object RadioBrowserApi {
                 val bitrate = obj.optInt("bitrate", 0)
                 val codec = obj.optString("codec", "MP3").uppercase(Locale.ROOT)
                 val state = obj.optString("state", "").trim()
-                val country = obj.optString("country", "India").trim()
-                val countryCode = obj.optString("countrycode", "IN").trim()
-                val language = obj.optString("language", "Hindi")
+                val country = obj.optString("country", "").trim().ifBlank { "Global" }
+                val language = obj.optString("language", "")
                     .split(",")
                     .firstOrNull { it.isNotBlank() }
                     ?.trim()
                     ?.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
-                    ?: "Indian"
+                    ?: "Unknown"
 
                 val tags = obj.optString("tags", "").trim()
                 val clicks = obj.optInt("clickcount", 0)

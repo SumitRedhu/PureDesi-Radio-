@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.audio.StreamRecorder
+import com.example.data.local.AccessibilityPreferences
 import com.example.data.model.PlaybackState
 import com.example.data.model.Recording
 import com.example.data.model.Station
@@ -23,10 +24,36 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
+class RadioViewModel(
+    private val repository: RadioRepository,
+    private val accessibilityPreferences: AccessibilityPreferences? = null
+) : ViewModel() {
+
+    private val _fallbackSeniorMode = MutableStateFlow(false)
+    val isSeniorMode: StateFlow<Boolean> = accessibilityPreferences?.isSeniorModeFlow
+        ?.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        ) ?: _fallbackSeniorMode.asStateFlow()
+
+    fun setSeniorMode(enabled: Boolean) {
+        viewModelScope.launch {
+            if (accessibilityPreferences != null) {
+                accessibilityPreferences.setSeniorMode(enabled)
+            } else {
+                _fallbackSeniorMode.value = enabled
+            }
+        }
+    }
+
+    fun toggleSeniorMode() {
+        setSeniorMode(!isSeniorMode.value)
+    }
 
     // Online Radio-Browser Community Directory (1,000+ Indian stations)
     private val _onlineStations = MutableStateFlow<List<Station>>(emptyList())
@@ -99,6 +126,81 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
         loadPopularOnlineStations("IN")
     }
 
+    private data class RegionRule(
+        val matchesRegion: (String) -> Boolean,
+        val matchesStation: (Station) -> Boolean
+    )
+
+    private val regionRules = listOf(
+        RegionRule(
+            matchesRegion = { it.contains("National", ignoreCase = true) || it == "India" },
+            matchesStation = { it.country.equals("India", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Punjab", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Punjab", ignoreCase = true) || it.description.contains("Punjab", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Maharashtra", ignoreCase = true) || it.contains("Mumbai", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Maharashtra", ignoreCase = true) || it.stateOrRegion.contains("Mumbai", ignoreCase = true) || it.description.contains("Mumbai", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Delhi", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Delhi", ignoreCase = true) || it.category == "All India Radio" }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Tamil", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Tamil", ignoreCase = true) || it.language.equals("Tamil", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Kerala", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Kerala", ignoreCase = true) || it.language.equals("Malayalam", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Karnataka", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Karnataka", ignoreCase = true) || it.language.equals("Kannada", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Bengal", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Bengal", ignoreCase = true) || it.language.equals("Bengali", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Gujarat", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Gujarat", ignoreCase = true) || it.language.equals("Gujarati", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Telangana", ignoreCase = true) || it.contains("Andhra", ignoreCase = true) },
+            matchesStation = { it.stateOrRegion.contains("Telangana", ignoreCase = true) || it.stateOrRegion.contains("Andhra", ignoreCase = true) || it.language.equals("Telugu", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("UK", ignoreCase = true) || it.contains("Kingdom", ignoreCase = true) },
+            matchesStation = { it.country.contains("Kingdom", ignoreCase = true) || it.stateOrRegion.contains("UK", ignoreCase = true) || it.stateOrRegion.contains("London", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("USA", ignoreCase = true) || it.contains("America", ignoreCase = true) },
+            matchesStation = { it.country.contains("United States", ignoreCase = true) || it.country.contains("Canada", ignoreCase = true) || it.stateOrRegion.contains("USA", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("UAE", ignoreCase = true) || it.contains("Gulf", ignoreCase = true) },
+            matchesStation = { it.country.contains("Emirates", ignoreCase = true) || it.stateOrRegion.contains("UAE", ignoreCase = true) || it.stateOrRegion.contains("Dubai", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("Australia", ignoreCase = true) },
+            matchesStation = { it.country.contains("Australia", ignoreCase = true) || it.stateOrRegion.contains("Melbourne", ignoreCase = true) }
+        ),
+        RegionRule(
+            matchesRegion = { it.contains("South Asia", ignoreCase = true) },
+            matchesStation = { it.country.contains("Pakistan", ignoreCase = true) || it.country.contains("Bangladesh", ignoreCase = true) || it.country.contains("Nepal", ignoreCase = true) }
+        )
+    )
+
+    private fun stationMatchesRegion(station: Station, region: String): Boolean {
+        if (region == "All") return true
+        val rule = regionRules.firstOrNull { it.matchesRegion(region) }
+        return rule?.matchesStation(station)
+            ?: (station.stateOrRegion.contains(region, ignoreCase = true) || station.country.contains(region, ignoreCase = true))
+    }
+
     // Filtered stations reactive stream
     val filteredStations: StateFlow<List<Station>> = combine(
         allStations,
@@ -107,7 +209,6 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
         _selectedCategory,
         _selectedRegion
     ) { list, query, lang, cat, region ->
-        RadioPlayerManager.updateStationList(list)
         list.filter { station ->
             val matchesQuery = query.isBlank() ||
                     station.name.contains(query, ignoreCase = true) ||
@@ -119,45 +220,12 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
             val matchesLang = lang == "All" || station.language.equals(lang, ignoreCase = true)
             val matchesCat = cat == "All" || station.category.equals(cat, ignoreCase = true)
-
-            val matchesRegion = when {
-                region == "All" -> true
-                region.contains("National", ignoreCase = true) || region == "India" ->
-                    station.country.equals("India", ignoreCase = true)
-                region.contains("Punjab", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Punjab", ignoreCase = true) || station.description.contains("Punjab", ignoreCase = true)
-                region.contains("Maharashtra", ignoreCase = true) || region.contains("Mumbai", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Maharashtra", ignoreCase = true) || station.stateOrRegion.contains("Mumbai", ignoreCase = true) || station.description.contains("Mumbai", ignoreCase = true)
-                region.contains("Delhi", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Delhi", ignoreCase = true) || station.category == "All India Radio"
-                region.contains("Tamil", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Tamil", ignoreCase = true) || station.language.equals("Tamil", ignoreCase = true)
-                region.contains("Kerala", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Kerala", ignoreCase = true) || station.language.equals("Malayalam", ignoreCase = true)
-                region.contains("Karnataka", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Karnataka", ignoreCase = true) || station.language.equals("Kannada", ignoreCase = true)
-                region.contains("Bengal", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Bengal", ignoreCase = true) || station.language.equals("Bengali", ignoreCase = true)
-                region.contains("Gujarat", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Gujarat", ignoreCase = true) || station.language.equals("Gujarati", ignoreCase = true)
-                region.contains("Telangana", ignoreCase = true) || region.contains("Andhra", ignoreCase = true) ->
-                    station.stateOrRegion.contains("Telangana", ignoreCase = true) || station.stateOrRegion.contains("Andhra", ignoreCase = true) || station.language.equals("Telugu", ignoreCase = true)
-                region.contains("UK", ignoreCase = true) || region.contains("Kingdom", ignoreCase = true) ->
-                    station.country.contains("Kingdom", ignoreCase = true) || station.stateOrRegion.contains("UK", ignoreCase = true) || station.stateOrRegion.contains("London", ignoreCase = true)
-                region.contains("USA", ignoreCase = true) || region.contains("America", ignoreCase = true) ->
-                    station.country.contains("United States", ignoreCase = true) || station.country.contains("Canada", ignoreCase = true) || station.stateOrRegion.contains("USA", ignoreCase = true)
-                region.contains("UAE", ignoreCase = true) || region.contains("Gulf", ignoreCase = true) ->
-                    station.country.contains("Emirates", ignoreCase = true) || station.stateOrRegion.contains("UAE", ignoreCase = true) || station.stateOrRegion.contains("Dubai", ignoreCase = true)
-                region.contains("Australia", ignoreCase = true) ->
-                    station.country.contains("Australia", ignoreCase = true) || station.stateOrRegion.contains("Melbourne", ignoreCase = true)
-                region.contains("South Asia", ignoreCase = true) ->
-                    station.country.contains("Pakistan", ignoreCase = true) || station.country.contains("Bangladesh", ignoreCase = true) || station.country.contains("Nepal", ignoreCase = true)
-                else ->
-                    station.stateOrRegion.contains(region, ignoreCase = true) || station.country.contains(region, ignoreCase = true)
-            }
+            val matchesRegion = stationMatchesRegion(station, region)
 
             matchesQuery && matchesLang && matchesCat && matchesRegion
         }
+    }.onEach { filtered ->
+        RadioPlayerManager.updateStationList(filtered.ifEmpty { allStations.value })
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -334,7 +402,7 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
     // Live Broadcast Recorder
     fun startRecording(station: Station, onSuccess: () -> Unit = {}, onError: (String) -> Unit = {}) {
-        StreamRecorder.startRecording(station, viewModelScope, onSuccess, onError)
+        StreamRecorder.startRecording(station, onSuccess, onError)
     }
 
     fun stopRecording(onResult: (Recording?) -> Unit = {}) {
@@ -416,11 +484,14 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
         stopRecordingPlayback()
     }
 
-    class Factory(private val repository: RadioRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: RadioRepository,
+        private val accessibilityPreferences: AccessibilityPreferences? = null
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(RadioViewModel::class.java)) {
-                return RadioViewModel(repository) as T
+                return RadioViewModel(repository, accessibilityPreferences) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

@@ -15,8 +15,9 @@ import com.example.service.RadioPlayerManager
 class RadioAppWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        const val ACTION_WIDGET_PLAY_PAUSE = "com.example.tarang.ACTION_WIDGET_PLAY_PAUSE"
-        const val ACTION_WIDGET_NEXT = "com.example.tarang.ACTION_WIDGET_NEXT"
+        const val ACTION_WIDGET_PLAY_PAUSE = "com.puredesi.radio.ACTION_WIDGET_PLAY_PAUSE"
+        const val ACTION_WIDGET_NEXT = "com.puredesi.radio.ACTION_WIDGET_NEXT"
+        const val ACTION_WIDGET_PREV = "com.puredesi.radio.ACTION_WIDGET_PREV"
 
         fun updateAllWidgets(context: Context) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -71,7 +72,7 @@ class RadioAppWidgetProvider : AppWidgetProvider() {
                     "${station.language} • ${station.frequency} [$statusText]"
                 )
             } else {
-                views.setTextViewText(R.id.widget_station_title, "Tarang Radio")
+                views.setTextViewText(R.id.widget_station_title, "Pure Desi Radio")
                 views.setTextViewText(R.id.widget_station_subtitle, "Tap to stream live radio")
             }
 
@@ -116,6 +117,10 @@ class RadioAppWidgetProvider : AppWidgetProvider() {
             }
             ACTION_WIDGET_NEXT -> {
                 RadioPlayerManager.playNext()
+                updateAllWidgets(context)
+            }
+            ACTION_WIDGET_PREV -> {
+                RadioPlayerManager.playPrevious()
                 updateAllWidgets(context)
             }
         }

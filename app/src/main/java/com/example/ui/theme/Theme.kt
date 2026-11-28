@@ -31,21 +31,58 @@ private val TarangDarkColorScheme = darkColorScheme(
     onError = Color.White
 )
 
+private val TarangSeniorHighContrastColorScheme = darkColorScheme(
+    primary = EmeraldGlow,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF065F46),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFF7DD3FC),
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF075985),
+    onSecondaryContainer = Color.White,
+    tertiary = Color(0xFFFBBF24),
+    onTertiary = Color.Black,
+    background = Color(0xFF05070A),
+    onBackground = SeniorTextPrimary,
+    surface = SeniorSurface,
+    onSurface = SeniorTextPrimary,
+    surfaceVariant = SeniorElevated,
+    onSurfaceVariant = SeniorTextSecondary,
+    outline = SeniorCardBorder,
+    outlineVariant = Color(0xFF334155),
+    error = Color(0xFFF87171),
+    onError = Color.Black
+)
+
 @Composable
 fun TarangTheme(
-    darkTheme: Boolean = true, // Default to minimalist slate dark mode
+    darkTheme: Boolean = true,
+    isSeniorMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val currentDensity = LocalDensity.current
-    // Guardrail against excessive system font scaling to prevent UI crowding and clipping
+    // Respect full Android accessibility font scaling up to 2.0f without artificial 1.2x capping.
+    // When Senior Mode is enabled, gently lift effective text scale to at least 1.35f for effortless legibility.
+    val effectiveFontScale = if (isSeniorMode) {
+        maxOf(currentDensity.fontScale, 1.35f).coerceIn(1.35f, 2.0f)
+    } else {
+        currentDensity.fontScale.coerceIn(0.85f, 2.0f)
+    }
+
     val adaptiveDensity = Density(
         density = currentDensity.density,
-        fontScale = currentDensity.fontScale.coerceIn(0.85f, 1.20f)
+        fontScale = effectiveFontScale
     )
+
+    val colorScheme = if (isSeniorMode) {
+        TarangSeniorHighContrastColorScheme
+    } else {
+        TarangDarkColorScheme
+    }
 
     CompositionLocalProvider(LocalDensity provides adaptiveDensity) {
         MaterialTheme(
-            colorScheme = TarangDarkColorScheme,
+            colorScheme = colorScheme,
             typography = Typography,
             content = content
         )
