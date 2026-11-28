@@ -7,9 +7,11 @@ import com.example.data.model.Recording
 import com.example.data.model.Station
 import com.example.data.repository.RadioRepository
 import com.example.service.RadioPlayerManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -23,6 +25,11 @@ import java.util.UUID
 object StreamRecorder {
     private const val TAG = "StreamRecorder"
 
+    // The recorder owns its lifecycle: it must keep writing even when the ViewModel
+    // is cleared, and must still persist a finished file if the recording job ends
+    // for any reason other than an explicit user stop.
+    private val recorderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private var recordingJob: Job? = null
     private var tickerJob: Job? = null
     private var currentConnection: HttpURLConnection? = null
@@ -34,6 +41,9 @@ object StreamRecorder {
     private var appContext: Context? = null
     private var repository: RadioRepository? = null
 
+    @Volatile
+    private var stopRequested = false
+
     val isRecording: Boolean
         get() = recordingJob?.isActive == true
 
@@ -42,9 +52,11 @@ object StreamRecorder {
         repository = radioRepository
     }
 
+    fun isHlsStream(streamUrl: String): Boolean =
+        streamUrl.contains(".m3u8", ignoreCase = true) || streamUrl.contains(".m3u", ignoreCase = true)
+
     fun startRecording(
         station: Station,
-        coroutineScope: CoroutineScope,
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
@@ -58,6 +70,14 @@ object StreamRecorder {
             return
         }
 
+        // HLS playlists are segmented MPEG-TS streams; dumping the manifest bytes to a
+        // file produces an unplayable recording, so refuse instead of saving junk.
+        if (isHlsStream(station.streamUrl)) {
+            onError("Recording is not supported for HLS streams")
+            return
+        }
+
+        stopRequested = false
         activeStation = station
         recordStartTime = System.currentTimeMillis()
 
@@ -77,7 +97,7 @@ object StreamRecorder {
         RadioPlayerManager.updateRecordingState(isRecording = true, durationSeconds = 0)
         onSuccess()
 
-        tickerJob = coroutineScope.launch {
+        tickerJob = recorderScope.launch {
             var seconds = 0
             while (isActive) {
                 delay(1000)
@@ -86,7 +106,7 @@ object StreamRecorder {
             }
         }
 
-        recordingJob = coroutineScope.launch(Dispatchers.IO) {
+        recordingJob = recorderScope.launch {
             var inputStream: InputStream? = null
             var outputStream: FileOutputStream? = null
             try {
@@ -117,7 +137,7 @@ object StreamRecorder {
                 }
                 outputStream.flush()
             } catch (e: Exception) {
-                if (e !is java.util.concurrent.CancellationException) {
+                if (e !is CancellationException) {
                     Log.e(TAG, "Error recording stream", e)
                 }
             } finally {
@@ -131,33 +151,31 @@ object StreamRecorder {
                 try {
                     currentConnection?.disconnect()
                 } catch (_: Exception) {}
+                currentOutputStream = null
+                currentConnection = null
+
+                // If the job ended for any reason other than an explicit user stop
+                // (process cancellation, server closed the stream, IO error), the
+                // recording would otherwise be orphaned on disk with no database
+                // entry. Finalize and persist it here while we still can.
+                if (!stopRequested) {
+                    persistCompletedRecording()
+                }
             }
         }
     }
 
-    suspend fun stopRecording(): Recording? {
-        tickerJob?.cancel()
-        tickerJob = null
-
-        recordingJob?.cancel()
-        recordingJob = null
-
+    /**
+     * Finalizes the current file and persists it to the recordings database.
+     * Returns the saved Recording, or null when nothing usable was captured.
+     */
+    private suspend fun persistCompletedRecording(): Recording? {
         val station = activeStation
         val file = currentFile
-        val elapsedMillis = System.currentTimeMillis() - recordStartTime
-        val durationSec = (elapsedMillis / 1000).coerceAtLeast(1)
+        val durationSec = ((System.currentTimeMillis() - recordStartTime) / 1000).coerceAtLeast(1)
 
-        try {
-            currentOutputStream?.flush()
-            currentOutputStream?.close()
-        } catch (_: Exception) {}
-        currentOutputStream = null
-
-        try {
-            currentConnection?.disconnect()
-        } catch (_: Exception) {}
-        currentConnection = null
-
+        activeStation = null
+        currentFile = null
         RadioPlayerManager.updateRecordingState(isRecording = false, durationSeconds = 0)
 
         return if (station != null && file != null && file.exists() && file.length() > 512) {
@@ -170,14 +188,35 @@ object StreamRecorder {
                 fileSizeBytes = file.length()
             )
             repository?.saveRecording(recording)
-            activeStation = null
-            currentFile = null
             recording
         } else {
             file?.delete()
-            activeStation = null
-            currentFile = null
             null
         }
+    }
+
+    suspend fun stopRecording(): Recording? {
+        tickerJob?.cancel()
+        tickerJob = null
+
+        // Mark the stop as user-requested so the recording job's finally block
+        // does not try to persist the file concurrently with this path.
+        stopRequested = true
+
+        recordingJob?.cancel()
+        recordingJob = null
+
+        try {
+            currentOutputStream?.flush()
+            currentOutputStream?.close()
+        } catch (_: Exception) {}
+        currentOutputStream = null
+
+        try {
+            currentConnection?.disconnect()
+        } catch (_: Exception) {}
+        currentConnection = null
+
+        return persistCompletedRecording()
     }
 }
