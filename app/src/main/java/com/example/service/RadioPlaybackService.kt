@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.media3.common.AnalyticsListener
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -157,7 +158,17 @@ class RadioPlaybackService : Service(), RadioPlayerManager.ServiceCommands, Play
                 .build()
                 .apply {
                     addListener(this@RadioPlaybackService)
-                    com.example.audio.EqualizerManager.attachAudioSession(audioSessionId)
+                    // The audio session id is only allocated once playback starts; attach the
+                    // equalizer when ExoPlayer reports it rather than immediately after build,
+                    // when audioSessionId is still 0 and attachAudioSession() is a no-op.
+                    addAnalyticsListener(object : AnalyticsListener {
+                        override fun onAudioSessionIdChanged(
+                            eventTime: AnalyticsListener.EventTime,
+                            audioSessionId: Int
+                        ) {
+                            com.example.audio.EqualizerManager.attachAudioSession(audioSessionId)
+                        }
+                    })
                 }
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing ExoPlayer", e)
