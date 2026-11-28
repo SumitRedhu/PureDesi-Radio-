@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -107,7 +108,6 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
         _selectedCategory,
         _selectedRegion
     ) { list, query, lang, cat, region ->
-        RadioPlayerManager.updateStationList(list)
         list.filter { station ->
             val matchesQuery = query.isBlank() ||
                     station.name.contains(query, ignoreCase = true) ||
@@ -158,6 +158,11 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
             matchesQuery && matchesLang && matchesCat && matchesRegion
         }
+    }.onEach { list ->
+        // Side effects belong outside the combine transform: it may be re-run or
+        // skipped (e.g. conflation) by the flow machinery, leaving the player's
+        // station list stale.
+        RadioPlayerManager.updateStationList(list)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -334,7 +339,7 @@ class RadioViewModel(private val repository: RadioRepository) : ViewModel() {
 
     // Live Broadcast Recorder
     fun startRecording(station: Station, onSuccess: () -> Unit = {}, onError: (String) -> Unit = {}) {
-        StreamRecorder.startRecording(station, viewModelScope, onSuccess, onError)
+        StreamRecorder.startRecording(station, onSuccess, onError)
     }
 
     fun stopRecording(onResult: (Recording?) -> Unit = {}) {
