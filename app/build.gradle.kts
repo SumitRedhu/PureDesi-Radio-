@@ -61,7 +61,25 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      all { test ->
+        test.systemProperty("java.awt.headless", "true")
+        listOf(
+            "robolectric.dependency.repo.url",
+            "robolectric.dependency.repo.id",
+            "robolectric.dependency.dir",
+            "robolectric.offline",
+            "robolectric.logging",
+        ).forEach { key ->
+          providers.systemProperty(key).orNull?.let { value ->
+            test.systemProperty(key, value)
+          }
+        }
+      }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

@@ -85,13 +85,69 @@ jobs:
             echo "KEY_ALIAS=upload" >> "$GITHUB_ENV"
           fi
 
+      - name: Cache Robolectric SDKs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.robolectric-deps
+            ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
+      - name: Prefetch Robolectric SDK 34 Jar
+        run: |
+          SDK_VERSION="14-robolectric-10818077-i7"
+          SDK_JAR="android-all-instrumented-${SDK_VERSION}.jar"
+          SDK_DIR="$HOME/.robolectric-deps"
+          SDK_PATH="${SDK_DIR}/${SDK_JAR}"
+          REL_PATH="org/robolectric/android-all-instrumented/${SDK_VERSION}/${SDK_JAR}"
+
+          mkdir -p "$SDK_DIR"
+          if [ -f "$SDK_PATH" ] && jar tf "$SDK_PATH" >/dev/null 2>&1; then
+            echo "Using cached Robolectric SDK jar: $SDK_PATH"
+            exit 0
+          fi
+
+          rm -f "$SDK_PATH" "${SDK_PATH}.tmp"
+          for BASE_URL in \
+            "https://maven-central.storage-download.googleapis.com/maven2" \
+            "https://repo1.maven.org/maven2"; do
+            echo "Prefetching ${SDK_JAR} from ${BASE_URL}..."
+            if curl --fail --silent --show-error --location \
+              --retry 5 --retry-delay 5 --retry-all-errors \
+              -o "${SDK_PATH}.tmp" "${BASE_URL}/${REL_PATH}" \
+              && jar tf "${SDK_PATH}.tmp" >/dev/null 2>&1; then
+              mv "${SDK_PATH}.tmp" "$SDK_PATH"
+              echo "Successfully cached ${SDK_PATH}"
+              exit 0
+            fi
+            rm -f "${SDK_PATH}.tmp"
+          done
+          echo "Prefetch skipped; test runner will resolve Robolectric SDK directly."
+
       - name: Run Unit Tests
         run: |
+          GRADLE_CMD="gradle"
           if [ -f "./gradlew" ]; then
-            ./gradlew testDebugUnitTest -Djava.awt.headless=true --stacktrace
-          else
-            gradle testDebugUnitTest -Djava.awt.headless=true --stacktrace
+            GRADLE_CMD="./gradlew"
           fi
+
+          SDK_DIR="$HOME/.robolectric-deps"
+          if [ -f "$SDK_DIR/android-all-instrumented-14-robolectric-10818077-i7.jar" ]; then
+            $GRADLE_CMD testDebugUnitTest \
+              -Djava.awt.headless=true \
+              -Drobolectric.dependency.dir="$SDK_DIR" \
+              -Drobolectric.offline=true \
+              --stacktrace && exit 0
+            echo "Offline Robolectric test run failed; retrying with Google Maven Central mirror..."
+          fi
+
+          $GRADLE_CMD testDebugUnitTest \
+            -Djava.awt.headless=true \
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \
+            -Drobolectric.dependency.repo.id=google-maven-central \
+            --stacktrace
 
       - name: Build Release APK
         run: |
