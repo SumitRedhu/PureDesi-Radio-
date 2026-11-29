@@ -105,4 +105,41 @@ class CriticalFixesUnitTest {
         assertEquals("Global", parsed.country)
         assertEquals("Global", parsed.stateOrRegion)
     }
+
+    @Test
+    fun radioPlaybackService_callsStartForegroundAndRegistersMediaSessionOnPlayIntent() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val playIntent = android.content.Intent(context, com.example.service.RadioPlaybackService::class.java).apply {
+            action = com.example.service.RadioPlaybackService.ACTION_PLAY_STATION
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_STATION_ID, "hits_of_bollywood")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_STATION_NAME, "Hits of Bollywood")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_STREAM_URL, "https://stream.zeno.fm/8ty8szwpwfeuv")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_LANGUAGE, "Hindi")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_CATEGORY, "Bollywood")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_FREQUENCY, "128k")
+            putExtra(com.example.service.RadioPlaybackService.EXTRA_DESCRIPTION, "Test stream")
+        }
+
+        val controller = org.robolectric.Robolectric.buildService(
+            com.example.service.RadioPlaybackService::class.java,
+            playIntent
+        )
+        val service = controller.create().startCommand(0, 0).get()
+        val shadowService = org.robolectric.Shadows.shadowOf(service)
+
+        assertTrue(
+            "RadioPlaybackService must call startForeground synchronously on ACTION_PLAY_STATION",
+            shadowService.lastForegroundNotification != null
+        )
+        assertEquals(
+            com.example.service.RadioPlaybackService.NOTIFICATION_ID,
+            shadowService.lastForegroundNotificationId
+        )
+        assertTrue(
+            "MediaSessionService must register its MediaSession via addSession()",
+            service.sessions.isNotEmpty()
+        )
+
+        controller.destroy()
+    }
 }
